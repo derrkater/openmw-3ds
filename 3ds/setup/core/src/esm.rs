@@ -86,6 +86,9 @@ pub fn locale_for(language: &str) -> Option<&'static str> {
         "English" => Some("en"),
         "French" => Some("fr"),
         "German" => Some("de"),
+        // Experimental: a Polish game whose text was transliterated to ASCII beforehand, so Windows-1252 reads it.
+        // The port's own texts stay in English.
+        "Polish" => Some("en"),
         _ => None,
     }
 }
