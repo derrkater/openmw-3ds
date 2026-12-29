@@ -58,6 +58,7 @@ extern "C"
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -426,6 +427,15 @@ namespace omw3ds
 
     bool systemKeyboard(const std::string& hint, std::string& text, size_t maxLength, bool multiLine)
     {
+#ifdef OPENMW3DS_DEBUG
+        // Automated runs can't type: the text comes from this file, when there is one.
+        if (std::ifstream file("sdmc:/" OPENMW3DS_SD_DIR "/keyboard.txt"); file)
+        {
+            std::getline(file, text);
+            P3DS_LOGI("system keyboard: \"%s\" from keyboard.txt", text.c_str());
+            return true;
+        }
+#endif
         SwkbdState keyboard;
         swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, static_cast<int>(maxLength));
         swkbdSetHintText(&keyboard, hint.c_str());
