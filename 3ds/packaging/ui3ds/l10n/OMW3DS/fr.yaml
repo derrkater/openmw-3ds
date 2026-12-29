@@ -50,8 +50,6 @@ GyroAlways: "Toujours"
 GyroDrawn: "Dégainé"
 GyroRanged: "À distance"
 GyroSensitivity: "Sensibilité"
-GyroDrawnHint: "Dégainé : arme ou magie prête"
-GyroRangedHint: "À distance : arc, jet, sort dirigé"
 # The full map's notes
 MapNote: "Note sur la carte"
 AddNote: "Ajouter une note"

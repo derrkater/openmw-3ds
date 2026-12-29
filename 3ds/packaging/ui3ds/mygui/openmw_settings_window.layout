@@ -75,17 +75,6 @@
                         <Property key="Caption" value="#{OMW3DS:SmallDetails}"/>
                     </Widget>
                 </Widget>
-                <!-- The followed quest on the bottom screen's HUD (3DS setting [HUD] followed quest) -->
-                <Widget type="HBox" position="4 32 280 26">
-                    <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
-                        <UserString key="SettingCategory" value="HUD"/>
-                        <UserString key="SettingName" value="followed quest"/>
-                        <UserString key="SettingType" value="CheckButton"/>
-                    </Widget>
-                    <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 95 16" align="Left Top">
-                        <Property key="Caption" value="#{OMW3DS:FollowedQuest}"/>
-                    </Widget>
-                </Widget>
                 <!-- Aiming by tilting the console (3DS settings [Input] gyro aim and its sensitivity). Here for want of
                      room in Preferences, and for a fifth tab. -->
                 <Widget type="Widget" position="4 32 280 26">
@@ -112,11 +101,16 @@
                     <UserString key="SettingMin" value="0.25"/>
                     <UserString key="SettingMax" value="3"/>
                 </Widget>
-                <Widget type="TextBox" skin="SandText" position="4 84 280 16" align="Left Top">
-                    <Property key="Caption" value="#{OMW3DS:GyroDrawnHint}"/>
-                </Widget>
-                <Widget type="TextBox" skin="SandText" position="4 102 280 16" align="Left Top">
-                    <Property key="Caption" value="#{OMW3DS:GyroRangedHint}"/>
+                <!-- The followed quest on the bottom screen's HUD (3DS setting [HUD] followed quest) -->
+                <Widget type="HBox" position="4 88 280 26">
+                    <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
+                        <UserString key="SettingCategory" value="HUD"/>
+                        <UserString key="SettingName" value="followed quest"/>
+                        <UserString key="SettingType" value="CheckButton"/>
+                    </Widget>
+                    <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 95 16" align="Left Top">
+                        <Property key="Caption" value="#{OMW3DS:FollowedQuest}"/>
+                    </Widget>
                 </Widget>
             </Widget>
             <Widget type="TabItem">

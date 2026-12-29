@@ -50,8 +50,6 @@ GyroAlways: "Immer"
 GyroDrawn: "Gezogen"
 GyroRanged: "Fernkampf"
 GyroSensitivity: "Empfindlichkeit"
-GyroDrawnHint: "Gezogen: Waffe oder Magie bereit"
-GyroRangedHint: "Fernkampf: Bogen, Wurf, Zielzauber"
 # The full map's notes
 MapNote: "Kartennotiz"
 AddNote: "Notiz hinzufügen"

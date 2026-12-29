@@ -46,14 +46,12 @@ ExperimentalNote: "These features are still being worked on. They may cause shor
 # The Inventory tab's Sort button: "Sort: Type", or Morrowind's own words for weight and value.
 Sort: "Sort:"
 SortByType: "Type"
-# Options > Visuals: aiming by tilting the console, its modes and what they mean.
+# Options > Visuals: aiming by tilting the console and its modes.
 GyroAim: "Tilt to aim"
 GyroAlways: "Always"
 GyroDrawn: "Drawn"
 GyroRanged: "Ranged"
 GyroSensitivity: "Sensitivity"
-GyroDrawnHint: "Drawn: weapon or magic ready"
-GyroRangedHint: "Ranged: bow, throwing, aimed spell"
 # The full map's notes (mwgui/mapwindow.cpp). Morrowind's own words for them come with Tribunal.
 MapNote: "Map note"
 AddNote: "Add note"

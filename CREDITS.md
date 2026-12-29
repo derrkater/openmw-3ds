@@ -54,8 +54,8 @@ The Python version of the setup uses [Pillow](https://python-pillow.org) and [Nu
 To the OpenMW team, for the engine this port stands on, and to the 3DS homebrew community, for libctru, citro3d and
 everything it documented about the hardware.
 
-To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for scrolling the dialogue topics to the selected one.
-To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for the idea of a followed quest on the second screen.
+To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for scrolling the dialogue topics to the selected
+one and for the idea of a followed quest on the second screen.
 
 ---
 
