@@ -20,6 +20,10 @@
 #include "mousemanager.hpp"
 #include "sensormanager.hpp"
 
+#ifdef OPENMW_PLATFORM_3DS
+#include "../n3ds/gyro3ds.hpp"
+#endif
+
 namespace MWInput
 {
     InputManager::InputManager(SDL_Window* window, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
@@ -74,6 +78,14 @@ namespace MWInput
         mSensorManager->update(dt);
         mActionManager->update(dt);
 
+#ifdef OPENMW_PLATFORM_3DS
+        if (Settings::input().mGyroAim3DS != omw3ds::GyroAim_Off)
+        {
+            const std::array<float, 3> rates = omw3ds::readGyro();
+            if (omw3ds::gyroAimAllowed())
+                mGyroManager->update(dt, rates);
+        }
+#else
         if (Settings::input().mEnableGyroscope)
         {
             bool controllerAvailable = mControllerManager->isGyroAvailable();
@@ -84,6 +96,7 @@ namespace MWInput
                     dt, controllerAvailable ? mControllerManager->getGyroValues() : mSensorManager->getGyroValues());
             }
         }
+#endif
     }
 
     void InputManager::setDragDrop(bool dragDrop)
@@ -150,6 +163,10 @@ namespace MWInput
     void InputManager::processChangedSettings(const Settings::CategorySettingVector& changed)
     {
         mSensorManager->processChangedSettings(changed);
+#ifdef OPENMW_PLATFORM_3DS
+        if (Settings::input().mGyroAim3DS == omw3ds::GyroAim_Off)
+            omw3ds::stopGyro();
+#endif
     }
 
     bool InputManager::getControlSwitch(std::string_view sw)

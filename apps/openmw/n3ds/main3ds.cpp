@@ -15,6 +15,7 @@
 
 #include "icudt73l_dat.h"
 #endif
+#include "gyro3ds.hpp"
 #include "sound3ds.hpp"
 
 #include <platform3ds/crash.hpp>
@@ -613,6 +614,7 @@ void omw3ds::exitProcess(int code)
     P3DS_LOGI("OpenMW exited with %d", code);
     if (p3ds::info().autorun)
         p3ds::writeSmallFile(p3ds::kAutorunDonePath, "done\n"); // emulator test runs wait for it
+    omw3ds::stopGyro();
     // Each step is named for the watchdog: a hang here gets a crash report that says where.
     p3ds::crash::kick("shutdown: sound");
     MWSound::shutdownSound3DS();

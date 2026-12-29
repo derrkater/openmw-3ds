@@ -1,4 +1,5 @@
 #include "frame3ds.hpp"
+#include "gyro3ds.hpp"
 #include "hud3ds.hpp"
 #include "memrelief.hpp"
 #include "menus.hpp"
@@ -353,6 +354,7 @@ namespace omw3ds
             }
             // OpenMW can't abort a load. The user wants out now.
             P3DS_LOGI("%s: close requested while loading, exiting", who);
+            stopGyro();
             p3ds::shutdown();
             svcExitProcess();
         }

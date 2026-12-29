@@ -39,3 +39,11 @@ ScreenshotBusy: "La capture d'écran précédente est encore en cours d'enregist
 Experimental: "Expérimental"
 FullMap: "Carte (touchez la mini-carte)"
 ExperimentalNote: "Ces fonctions sont encore en cours de développement. Elles peuvent provoquer de courts blocages ou des clignotements."
+# Options > Visuals: aiming by tilting the console
+GyroAim: "Viser en inclinant"
+GyroAlways: "Toujours"
+GyroDrawn: "Dégainé"
+GyroRanged: "À distance"
+GyroSensitivity: "Sensibilité"
+GyroDrawnHint: "Dégainé : arme ou magie prête"
+GyroRangedHint: "À distance : arc, jet, sort dirigé"

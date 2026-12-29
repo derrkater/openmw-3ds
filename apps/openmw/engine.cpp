@@ -470,6 +470,11 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
 
     Uint32 flags
         = SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
+#ifdef OPENMW_PLATFORM_3DS
+    // SDL would keep the gyroscope and the accelerometer powered all the time. The port reads the gyroscope itself,
+    // only while it's used (n3ds/gyro3ds.cpp).
+    flags &= ~SDL_INIT_SENSOR;
+#endif
     if (SDL_WasInit(flags) == 0)
     {
         SDL_SetMainReady();
