@@ -9,6 +9,13 @@ namespace MWGui
     class SortFilterItemModel : public ProxyItemModel
     {
     public:
+        enum class SortOrder
+        {
+            Default, // by type, then by name
+            Weight, // the heaviest first
+            Value, // the most valuable first
+        };
+
         SortFilterItemModel(std::unique_ptr<ItemModel> sourceModel);
 
         void update() override;
@@ -31,6 +38,9 @@ namespace MWGui
 
         /// Use ItemStack::Type for sorting?
         void setSortByType(bool sort) { mSortByType = sort; }
+
+        /// Takes effect with the next update(). Items that tie keep the default order.
+        void setSortOrder(SortOrder order) { mSortOrder = order; }
 
         void onClose() override;
         bool onDropItem(const MWWorld::Ptr& item, int count) override;
@@ -60,6 +70,7 @@ namespace MWGui
         int mCategory;
         int mFilter;
         bool mSortByType;
+        SortOrder mSortOrder = SortOrder::Default;
 
         int32_t mApparatusTypeFilter; // filter by apparatus type
         std::string mNameFilter; // filter by item name

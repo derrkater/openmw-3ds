@@ -70,6 +70,7 @@ namespace
     struct Compare
     {
         bool mSortByType;
+        MWGui::SortFilterItemModel::SortOrder mSortOrder = MWGui::SortFilterItemModel::SortOrder::Default;
         Compare()
             : mSortByType(true)
         {
@@ -78,6 +79,21 @@ namespace
         {
             if (mSortByType && left.mType != right.mType)
                 return left.mType < right.mType;
+
+            if (mSortOrder == MWGui::SortFilterItemModel::SortOrder::Weight)
+            {
+                const float leftWeight = left.mBase.getClass().getWeight(left.mBase);
+                const float rightWeight = right.mBase.getClass().getWeight(right.mBase);
+                if (leftWeight != rightWeight)
+                    return leftWeight > rightWeight;
+            }
+            else if (mSortOrder == MWGui::SortFilterItemModel::SortOrder::Value)
+            {
+                const int leftValue = left.mBase.getClass().getValue(left.mBase);
+                const int rightValue = right.mBase.getClass().getValue(right.mBase);
+                if (leftValue != rightValue)
+                    return leftValue > rightValue;
+            }
 
             // compare items by type
             auto leftType = left.mBase.getType();
@@ -401,6 +417,7 @@ namespace MWGui
 
         Compare cmp;
         cmp.mSortByType = mSortByType;
+        cmp.mSortOrder = mSortOrder;
         std::sort(mItems.begin(), mItems.end(), cmp);
     }
 

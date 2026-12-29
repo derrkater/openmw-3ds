@@ -429,6 +429,9 @@ namespace omw3ds
                 getWidget(mEncumbrance, "Encumbrance3DS");
                 getWidget(mGold, "Gold3DS");
                 getWidget(mDetails, "Details3DS");
+                getWidget(mSort, "SortButton3DS");
+                mSort->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemsPage::onSort);
+                showSortOrder();
                 mItemView->eventItemClicked += MyGUI::newDelegate(this, &ItemsPage::onItemClicked);
                 mUse->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemsPage::onUse);
                 mDrop->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemsPage::onDrop);
@@ -465,6 +468,7 @@ namespace omw3ds
                     mModel = model.get();
                     mItemView->setModel(std::move(model));
                     mModel->setCategory(mCategory);
+                    mModel->setSortOrder(sortOrder());
                     mPlayer = player;
                 }
                 select(MWWorld::Ptr());
@@ -551,6 +555,7 @@ namespace omw3ds
                 const bool selected = !mSelected.isEmpty();
                 mEncumbrance->setVisible(!selected);
                 mGold->setVisible(!selected);
+                mSort->setVisible(!selected);
                 if (!selected)
                 {
                     mName->setCaption({});
@@ -620,6 +625,30 @@ namespace omw3ds
                 refresh();
             }
 
+            static MWGui::SortFilterItemModel::SortOrder sortOrder()
+            {
+                return static_cast<MWGui::SortFilterItemModel::SortOrder>(Settings::hud().mItemsOrder3DS.get());
+            }
+
+            void showSortOrder()
+            {
+                const char* const captions[] = { "#{OMW3DS:Sort} #{OMW3DS:SortByType}", "#{OMW3DS:Sort} #{sWeight}",
+                    "#{OMW3DS:Sort} #{sValue}" };
+                mSort->setCaptionWithReplacing(captions[Settings::hud().mItemsOrder3DS.get()]);
+            }
+
+            // The next order, from the start of the list. Kept in the settings.
+            void onSort(MyGUI::Widget*)
+            {
+                Settings::hud().mItemsOrder3DS.set((Settings::hud().mItemsOrder3DS.get() + 1) % 3);
+                showSortOrder();
+                if (mModel == nullptr)
+                    return;
+                mModel->setSortOrder(sortOrder());
+                refresh();
+                mItemView->resetScrollBars();
+            }
+
             // As in the inventory window: equips, unequips, or uses (potions, books, scrolls, ingredients...).
             static bool bartering() // or trading with a companion, or a container open (M17: the item goes in)
             {
@@ -669,6 +698,7 @@ namespace omw3ds
             MyGUI::TextBox* mInfo = nullptr;
             MyGUI::Button* mUse = nullptr;
             MyGUI::Button* mDrop = nullptr;
+            MyGUI::Button* mSort = nullptr;
             MWGui::Widgets::MWDynamicStat* mEncumbrance = nullptr;
             MyGUI::TextBox* mGold = nullptr;
             std::vector<MyGUI::Button*> mFilters;

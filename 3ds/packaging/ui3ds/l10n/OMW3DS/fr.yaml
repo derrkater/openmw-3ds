@@ -39,3 +39,6 @@ ScreenshotBusy: "La capture d'écran précédente est encore en cours d'enregist
 Experimental: "Expérimental"
 FullMap: "Carte (touchez la mini-carte)"
 ExperimentalNote: "Ces fonctions sont encore en cours de développement. Elles peuvent provoquer de courts blocages ou des clignotements."
+# The Inventory tab's Sort button
+Sort: "Tri :"
+SortByType: "Type"

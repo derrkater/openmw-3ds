@@ -3,8 +3,8 @@
 <!--
   Nintendo 3DS bottom screen's Inventory page (M8, n3ds/hud3ds.cpp): under the tab bar (canvas (40, 262), 320x218).
   Morrowind's filter buttons, the item grid (OpenMW's ItemView), and the touched item's box: its name, weight and
-  value, Equip / Use, Drop, and Quick key (then one of the nine slots). With nothing touched, the box shows the gold
-  and the encumbrance.
+  value, Equip / Use, Drop, and Quick key (then one of the nine slots). With nothing touched, the box shows the gold,
+  the encumbrance and the Sort button.
 -->
 <MyGUI type="Layout">
     <Widget type="Widget" skin="MW_DialogNoTransp" layer="Windows" position="40 262 320 218" name="_Main" align="Left Top">
@@ -76,10 +76,14 @@
             </Widget>
 
             <!-- Nothing touched -->
-            <Widget type="MWDynamicStat" skin="MW_ChargeBar_Blue" position="4 26 200 22" name="Encumbrance3DS"/>
-            <Widget type="TextBox" skin="SandText" position="208 26 96 22" name="Gold3DS">
+            <Widget type="MWDynamicStat" skin="MW_ChargeBar_Blue" position="4 1 200 22" name="Encumbrance3DS"/>
+            <Widget type="TextBox" skin="SandText" position="208 1 96 22" name="Gold3DS">
                 <Property key="TextAlign" value="Right"/>
                 <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <!-- The next order at each touch: by type, by weight, by value (its caption: n3ds/hud3ds.cpp) -->
+            <Widget type="Button" skin="MW_Button" position="4 24 200 24" name="SortButton3DS">
+                <Property key="NeedKey" value="false"/>
             </Widget>
         </Widget>
     </Widget>
