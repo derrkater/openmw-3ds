@@ -39,3 +39,6 @@ ScreenshotBusy: "Das letzte Bildschirmfoto wird noch gespeichert."
 Experimental: "Experimentell"
 FullMap: "Karte (Minikarte antippen)"
 ExperimentalNote: "Diese Funktionen sind noch in Arbeit. Sie können kurze Hänger oder Flackern verursachen."
+# The Inventory tab's Sort button
+Sort: "Sortierung:"
+SortByType: "Art"

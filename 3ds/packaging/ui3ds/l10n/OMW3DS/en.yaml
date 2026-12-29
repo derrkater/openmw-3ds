@@ -40,3 +40,6 @@ ScreenshotBusy: "The last screenshot is still being saved."
 Experimental: "Experimental"
 FullMap: "Full map (tap the minimap)"
 ExperimentalNote: "These features are still being worked on. They may cause short freezes or flashing."
+# The Inventory tab's Sort button: "Sort: Type", or Morrowind's own words for weight and value.
+Sort: "Sort:"
+SortByType: "Type"
