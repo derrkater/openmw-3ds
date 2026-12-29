@@ -3,8 +3,8 @@
 <!--
   Nintendo 3DS: OpenMW's magic window (mwgui/spellwindow.cpp) as the bottom screen's Magic page (M8,
   n3ds/hud3ds.cpp places it under the tab bar: canvas (40, 262), 320x218). Touch a spell to make it the one Y readies;
-  Quick key puts the selected one on a quick key.
-  The search box and the delete button are kept for the code but hidden (no keyboard; deleting spells comes later).
+  Quick key puts the selected one on a quick key, Delete forgets the selected spell (n3ds/hud3ds.cpp shows it for one).
+  The search box is kept for the code but hidden (no keyboard).
 -->
 <MyGUI type="Layout">
     <Widget type="Window" skin="MW_Page3DS" layer="Windows" position="40 262 320 218" name="_Main">
@@ -36,7 +36,7 @@
             <Widget type="Button" skin="MW_Button" position="264 0 32 24" name="QuickSlot3DS9"><Property key="Caption" value="9"/></Widget>
         </Widget>
 
-        <Widget type="AutoSizedButton" skin="MW_Button" position="200 186 0 22" align="Left Top" name="DeleteSpellButton">
+        <Widget type="Button" skin="MW_Button" position="206 184 96 24" align="Left Top" name="DeleteSpellButton">
             <Property key="Caption" value="#{sDelete}"/>
             <Property key="NeedKey" value="false"/>
             <Property key="Visible" value="false"/>

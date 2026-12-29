@@ -94,8 +94,8 @@ Yes, in Azahar with the New 3DS mode turned on.
 | Start | Game menu |
 | Select | Console, with the system keyboard |
 
-Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. In class creation, which is
-on the top screen, the circle pad moves a pointer.
+Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. To forget a spell, touch it
+on the Magic tab, then Delete. In class creation, which is on the top screen, the circle pad moves a pointer.
 
 </details>
 
