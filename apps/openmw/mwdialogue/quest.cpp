@@ -9,6 +9,10 @@
 
 #include "../mwbase/environment.hpp"
 
+#ifdef OPENMW_PLATFORM_3DS
+#include "../n3ds/hud3ds.hpp"
+#endif
+
 namespace MWDialogue
 {
     Quest::Quest()
@@ -53,6 +57,10 @@ namespace MWDialogue
     {
         // The index must be set even if no related journal entry was found
         MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, index);
+#ifdef OPENMW_PLATFORM_3DS
+        if (index != mIndex) // scripts may set the same one again and again
+            omw3ds::onJournalChanged3DS(false);
+#endif
         mIndex = index;
     }
 
@@ -64,6 +72,9 @@ namespace MWDialogue
     void Quest::setFinished(bool finished)
     {
         mFinished = finished;
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::onJournalChanged3DS(false);
+#endif
     }
 
     bool Quest::addEntry(const JournalEntry& entry)

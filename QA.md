@@ -97,6 +97,9 @@ Yes, in Azahar with the New 3DS mode turned on.
 Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. In class creation, which is
 on the top screen, the circle pad moves a pointer.
 
+The touch screen shows the latest journal entry of the quest you're following: the last one updated, or touch it to step
+through your unfinished quests. Latest goes back to the last one updated. Options > Visuals turns it off.
+
 </details>
 
 <details>

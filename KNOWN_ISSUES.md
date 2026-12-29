@@ -11,6 +11,8 @@ What we already know about in 0.2.1. No need to report these.
   items to companions.
 * **The journal's Quests list is empty.** Morrowind alone has no quest names, they come with Tribunal, and OpenMW on
   PC does the same. Journal entries and topics work.
+* **The followed quest on the touch screen may be one you've finished.** Morrowind alone doesn't mark which entries end a
+  quest, so the port has to guess.
 * **Books have more pages** than on PC, so the text can be read on the top screen.
 * **Taking a screenshot can freeze the game** for a few seconds.
 * **The minimap and the full map are experimental** (in the Options' Experimental tab). They may cause short freezes.

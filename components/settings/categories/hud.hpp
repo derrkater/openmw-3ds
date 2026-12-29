@@ -23,6 +23,8 @@ namespace Settings
         // Small health, magicka and fatigue bars without values at the top screen's bottom, as in Skyrim
         // (Options > Preferences, the tester 19/10). The bottom screen's bars hide meanwhile (test #78).
         SettingValue<bool> mTopBars3DS{ mIndex, "HUD", "top bars" };
+        // The followed quest's latest journal entry on the bottom screen's HUD (Options > Visuals).
+        SettingValue<bool> mFollowedQuest3DS{ mIndex, "HUD", "followed quest" };
 #endif
     };
 }

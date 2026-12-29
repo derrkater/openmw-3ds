@@ -16,6 +16,10 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#ifdef OPENMW_PLATFORM_3DS
+#include "../n3ds/hud3ds.hpp"
+#endif
+
 namespace MWDialogue
 {
     Quest& Journal::getOrStartQuest(const ESM::RefId& id)
@@ -76,6 +80,9 @@ namespace MWDialogue
         mJournal.clear();
         mQuests.clear();
         mTopics.clear();
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::onJournalChanged3DS(true);
+#endif
     }
 
     void Journal::addEntry(const ESM::RefId& id, int index, const MWWorld::Ptr& actor)
@@ -113,6 +120,9 @@ namespace MWDialogue
             mJournal.push_back(std::move(entry));
             MWBase::Environment::get().getWindowManager()->messageBox("#{sJournalEntry}");
         }
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::onJournalChanged3DS(false); // even without a text: it may have finished the quest
+#endif
     }
 
     void Journal::setJournalIndex(const ESM::RefId& id, int index)
@@ -215,6 +225,9 @@ namespace MWDialogue
 
     void Journal::readRecord(ESM::ESMReader& reader, uint32_t type)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::onJournalChanged3DS(false); // only marks it: the HUD reads the journal once the game is loaded
+#endif
         if (type == ESM::REC_JOUR)
         {
             ESM::JournalEntry record;

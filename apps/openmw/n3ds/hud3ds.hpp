@@ -34,6 +34,10 @@ namespace omw3ds
     // menu (which pauses the game). False if there are no tabs (OpenMW's own layouts).
     bool toggleInventoryTab3DS();
 
+    // The journal changed (mwdialogue/journalimp.cpp, quest.cpp): the HUD's followed quest is looked up again at the
+    // next frame. `cleared`: another game starts or loads, so the quest the player chose to follow is forgotten.
+    void onJournalChanged3DS(bool cleared);
+
 }
 
 #endif

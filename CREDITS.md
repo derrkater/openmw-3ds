@@ -51,6 +51,8 @@ The Python version of the setup uses [Pillow](https://python-pillow.org) and [Nu
 To the OpenMW team, for the engine this port stands on, and to the 3DS homebrew community, for libctru, citro3d and
 everything it documented about the hardware.
 
+To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for the idea of a followed quest on the second screen.
+
 ---
 
 The Elder Scrolls III: Morrowind is © Bethesda Softworks LLC, a ZeniMax Media company. The Elder Scrolls and Morrowind
