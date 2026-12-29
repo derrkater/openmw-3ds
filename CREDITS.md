@@ -5,6 +5,9 @@
 [OpenMW](https://openmw.org), by the OpenMW team and contributors. The engine this port is built on, under the GNU
 General Public License v3. The port's changes to it, and to the libraries below, are published under the same licence.
 
+The modes for aiming by tilting the console follow [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), by Josh
+Daniels (GNU General Public License v3).
+
 ## Libraries in the game
 
 | Library | Licence |

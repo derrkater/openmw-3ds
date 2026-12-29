@@ -86,6 +86,38 @@
                         <Property key="Caption" value="#{OMW3DS:FollowedQuest}"/>
                     </Widget>
                 </Widget>
+                <!-- Aiming by tilting the console (3DS settings [Input] gyro aim and its sensitivity). Here for want of
+                     room in Preferences, and for a fifth tab. -->
+                <Widget type="Widget" position="4 32 280 26">
+                    <Widget type="Button" skin="MW_Button" position="0 0 98 24" align="Left Top">
+                        <UserString key="SettingCategory" value="Input"/>
+                        <UserString key="SettingName" value="gyro aim"/>
+                        <UserString key="SettingType" value="Level3DS"/>
+                    </Widget>
+                    <Widget type="TextBox" skin="SandText" position="106 4 174 16" align="Left Top">
+                        <Property key="Caption" value="#{OMW3DS:GyroAim}"/>
+                    </Widget>
+                </Widget>
+                <Widget type="TextBox" skin="SandText" position="4 62 118 16" align="Left Top">
+                    <Property key="Caption" value="#{OMW3DS:GyroSensitivity}"/>
+                </Widget>
+                <Widget type="ScrollBar" skin="MW_HScroll" position="124 62 160 16" align="Left Top">
+                    <Property key="Range" value="10000"/>
+                    <Property key="Page" value="300"/>
+                    <Property key="WheelPage" value="300"/>
+                    <UserString key="SettingType" value="Slider"/>
+                    <UserString key="SettingCategory" value="Input"/>
+                    <UserString key="SettingName" value="gyro aim sensitivity"/>
+                    <UserString key="SettingValueType" value="Float"/>
+                    <UserString key="SettingMin" value="0.25"/>
+                    <UserString key="SettingMax" value="3"/>
+                </Widget>
+                <Widget type="TextBox" skin="SandText" position="4 84 280 16" align="Left Top">
+                    <Property key="Caption" value="#{OMW3DS:GyroDrawnHint}"/>
+                </Widget>
+                <Widget type="TextBox" skin="SandText" position="4 102 280 16" align="Left Top">
+                    <Property key="Caption" value="#{OMW3DS:GyroRangedHint}"/>
+                </Widget>
             </Widget>
             <Widget type="TabItem">
                 <Property key="Caption" value="#{OMWEngine:Audio}"/>

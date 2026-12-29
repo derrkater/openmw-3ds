@@ -44,3 +44,11 @@ ExperimentalNote: "Ces fonctions sont encore en cours de développement. Elles p
 # The Inventory tab's Sort button
 Sort: "Tri :"
 SortByType: "Type"
+# Options > Visuals: aiming by tilting the console
+GyroAim: "Viser en inclinant"
+GyroAlways: "Toujours"
+GyroDrawn: "Dégainé"
+GyroRanged: "À distance"
+GyroSensitivity: "Sensibilité"
+GyroDrawnHint: "Dégainé : arme ou magie prête"
+GyroRangedHint: "À distance : arc, jet, sort dirigé"

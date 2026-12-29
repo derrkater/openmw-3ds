@@ -44,3 +44,11 @@ ExperimentalNote: "Diese Funktionen sind noch in Arbeit. Sie können kurze Häng
 # The Inventory tab's Sort button
 Sort: "Sortierung:"
 SortByType: "Art"
+# Options > Visuals: aiming by tilting the console
+GyroAim: "Zielen durch Neigen"
+GyroAlways: "Immer"
+GyroDrawn: "Gezogen"
+GyroRanged: "Fernkampf"
+GyroSensitivity: "Empfindlichkeit"
+GyroDrawnHint: "Gezogen: Waffe oder Magie bereit"
+GyroRangedHint: "Fernkampf: Bogen, Wurf, Zielzauber"

@@ -102,6 +102,11 @@ On the Inventory tab, with no item selected, Sort changes the order: by type, by
 The touch screen shows the latest journal entry of the quest you're following: the last one updated, or touch it to step
 through your unfinished quests. Latest goes back to the last one updated. Options > Visuals turns it off.
 
+You can also aim by tilting the console: turn it left or right to turn, tip it to look up or down. It's off by default.
+Turn it on in Options > Visuals: always, only with a weapon or magic ready (Drawn), or only with a bow, crossbow, thrown
+weapon, or touch or target spell ready (Ranged). The gyroscope uses some battery while this isn't Off. If the view
+drifts, put the console down for a second or two and it corrects itself.
+
 </details>
 
 <details>

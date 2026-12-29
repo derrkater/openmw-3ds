@@ -187,7 +187,8 @@ namespace MWGui
                     current->eventMouseButtonClick += MyGUI::newDelegate(this, &SettingsWindow::onButtonToggled);
             }
 #ifdef OPENMW_PLATFORM_3DS
-            // A level button (M19: [Camera] small details): Low, Medium, High. A touch or A goes to the next.
+            // A level button (M19: [Camera] small details): Low, Medium, High; [Input] gyro aim: its modes. A touch or
+            // A goes to the next.
             if (type == "Level3DS")
             {
                 setLevelCaption3DS(current);
@@ -739,20 +740,32 @@ namespace MWGui
     }
 
 #ifdef OPENMW_PLATFORM_3DS
+    std::span<const std::string_view> SettingsWindow::getLevelCaptions3DS(MyGUI::Widget* button) const
+    {
+        static constexpr std::string_view levels[]
+            = { "#{OMW3DS:LevelLow}", "#{OMW3DS:LevelMedium}", "#{OMW3DS:LevelHigh}" };
+        static constexpr std::string_view gyroAim[]
+            = { "#{Interface:Off}", "#{OMW3DS:GyroAlways}", "#{OMW3DS:GyroDrawn}", "#{OMW3DS:GyroRanged}" };
+        if (getSettingName(button) == "gyro aim")
+            return gyroAim;
+        return levels;
+    }
+
     void SettingsWindow::setLevelCaption3DS(MyGUI::Widget* button)
     {
-        static constexpr std::string_view captions[] = { "#{OMW3DS:LevelLow}", "#{OMW3DS:LevelMedium}",
-            "#{OMW3DS:LevelHigh}" };
-        const int level = std::clamp(Settings::get<int>(getSettingCategory(button), getSettingName(button)).get(), 0, 2);
+        const std::span<const std::string_view> captions = getLevelCaptions3DS(button);
+        const int level = std::clamp(Settings::get<int>(getSettingCategory(button), getSettingName(button)).get(), 0,
+            static_cast<int>(captions.size()) - 1);
         button->castType<MyGUI::Button>()->setCaptionWithReplacing(std::string(captions[level]));
     }
 
     void SettingsWindow::changeLevel3DS(MyGUI::Widget* button, int step)
     {
         auto& setting = Settings::get<int>(getSettingCategory(button), getSettingName(button));
-        const int level = std::clamp(setting.get(), 0, 2);
-        // A or a touch (step 0) goes round, Low after High. The D-pad stops at either end.
-        setting.set(step == 0 ? (level + 1) % 3 : std::clamp(level + step, 0, 2));
+        const int count = static_cast<int>(getLevelCaptions3DS(button).size());
+        const int level = std::clamp(setting.get(), 0, count - 1);
+        // A or a touch (step 0) goes round, the first after the last. The D-pad stops at either end.
+        setting.set(step == 0 ? (level + 1) % count : std::clamp(level + step, 0, count - 1));
         setLevelCaption3DS(button);
         apply();
     }
