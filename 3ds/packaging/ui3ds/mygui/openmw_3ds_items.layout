@@ -2,8 +2,8 @@
 
 <!--
   Nintendo 3DS bottom screen's Inventory page (M8, n3ds/hud3ds.cpp): under the tab bar (canvas (40, 262), 320x218).
-  Morrowind's filter buttons, the item grid (OpenMW's ItemView), and the touched item's box: its name, weight and
-  value, Equip / Use, Drop, and Quick key (then one of the nine slots). With nothing touched, the box shows the gold
+  Morrowind's filter buttons, the item grid (OpenMW's ItemView), and the touched item's box: its description's
+  button, its name, weight and value, Equip / Use, Drop, and Quick key (then one of the nine slots). With nothing touched, the box shows the gold
   and the encumbrance.
 -->
 <MyGUI type="Layout">
@@ -36,12 +36,20 @@
 
         <!-- The touched item, or the gold and encumbrance -->
         <Widget type="Widget" skin="MW_Box" position="2 156 308 52" name="Details3DS">
-            <Widget type="TextBox" skin="SandText" position="6 2 186 18" name="ItemName3DS">
+            <!-- The item's description (its tooltip on PC): the "i", or a touch anywhere on its line -->
+            <Widget type="Button" skin="" position="0 0 308 23" name="InfoLine3DS">
+                <Property key="NeedKey" value="false"/>
+            </Widget>
+            <Widget type="Button" skin="MW_Button" position="4 1 22 21" name="InfoButton3DS">
+                <Property key="Caption" value="i"/>
+                <Property key="NeedKey" value="false"/>
+            </Widget>
+            <Widget type="TextBox" skin="SandText" position="32 2 148 18" name="ItemName3DS">
                 <Property key="TextAlign" value="Left"/>
                 <Property key="NeedMouse" value="false"/>
             </Widget>
             <!-- Weight and value ("W: / V:", test #67), in the small font (n3ds/hud3ds.hpp kSmallFont3DS) -->
-            <Widget type="TextBox" skin="NormalText" position="194 2 108 18" name="ItemInfo3DS">
+            <Widget type="TextBox" skin="NormalText" position="180 2 122 18" name="ItemInfo3DS">
                 <Property key="FontName" value="Journalbook DefaultFont"/>
                 <Property key="TextAlign" value="Right Bottom"/>
                 <Property key="NeedMouse" value="false"/>
