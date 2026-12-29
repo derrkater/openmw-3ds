@@ -582,6 +582,9 @@ namespace MWGui
         std::string focusedTopic;
         if (Settings::gui().mControllerMenus && mControllerFocus < mTopicsList->getItemCount())
             focusedTopic = mTopicsList->getItemNameAt(mControllerFocus);
+        // "Goodbye" comes after the last item, so its index moves when topics are added. Not while the list is still
+        // empty: a first conversation starts on its first topic.
+        const bool goodbyeFocused = mTopicsList->getItemCount() > 0 && mControllerFocus >= mTopicsList->getItemCount();
 
         mTopicsList->clear();
         for (auto& linkPair : mTopicLinks)
@@ -648,6 +651,8 @@ namespace MWGui
         redrawTopicsList();
         updateHistory();
 
+        if (goodbyeFocused)
+            mControllerFocus = mTopicsList->getItemCount();
         if (Settings::gui().mControllerMenus)
             setControllerFocus(mControllerFocus, true);
     }
@@ -922,17 +927,13 @@ namespace MWGui
 
         if (focused)
         {
-            // Scroll the side bar to keep the active item in view
-            int offset = 0;
-            for (int i = 6; i < static_cast<int>(index); i++)
-            {
-                const std::string& keyword = mTopicsList->getItemNameAt(i);
-                if (keyword.empty())
-                    offset += 18 + sVerticalPadding * 2;
-                else
-                    offset += mTopicsList->getItemWidget(keyword)->getHeight() + sVerticalPadding * 2;
-            }
-            mTopicsList->setViewOffset(-offset);
+            // Scroll the side bar to keep the active item in view. Ask the list to do it from its
+            // real geometry: assuming a fixed number of visible rows leaves the selection just off
+            // the bottom edge whenever the window is too short to fit that many.
+            if (index == mTopicsList->getItemCount())
+                mTopicsList->scrollToBottom(); // "Goodbye" sits below the list; show the list's end
+            else
+                mTopicsList->scrollToItem(index);
         }
     }
 
@@ -1005,12 +1006,17 @@ namespace MWGui
         {
             setControllerFocus(mControllerFocus, false);
             mControllerFocus = mControllerFocus > 5 ? mControllerFocus - 5 : 0;
+            if (mControllerFocus > 0 && mTopicsList->getItemNameAt(mControllerFocus).empty())
+                mControllerFocus--; // Skip separator
             setControllerFocus(mControllerFocus, true);
         }
         else if (arg.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER && mChoices.size() == 0)
         {
             setControllerFocus(mControllerFocus, false);
             mControllerFocus = std::min(mControllerFocus + 5, mTopicsList->getItemCount());
+            if (mControllerFocus < mTopicsList->getItemCount()
+                && mTopicsList->getItemNameAt(mControllerFocus).empty())
+                mControllerFocus++; // Skip separator
             setControllerFocus(mControllerFocus, true);
         }
 
