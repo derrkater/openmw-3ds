@@ -51,6 +51,9 @@ namespace omw3ds::hydration
         // An object in range waits for its preload unless it is this close, or has waited this long (the work queue
         // is FIFO: after a cell grid change it holds every model of the preload ring).
         constexpr float kNearRadius = 1280.f;
+        // What kInsertRadius adds to the viewing distance for the size of objects. Objects that reach further from
+        // their origin are in largeobjects.inc.
+        constexpr float kSizeMargin = 512.f;
         constexpr double kMaxWaitMs = 3000.0;
         std::size_t gCursor = 0;
 
@@ -64,12 +67,58 @@ namespace omw3ds::hydration
             return ptr.getClass().isActor() ? kActorInsertRadius : kInsertRadius;
         }
 
+        // Seen from above, around the origin, in model units.
+        struct Extents
+        {
+            float mMinX, mMinY, mMaxX, mMaxY;
+        };
+
+        // nullptr: the margin of kInsertRadius covers the object's size.
+        const Extents* largeObject(const ESM::RefId& id)
+        {
+            static const std::unordered_map<ESM::RefId, Extents> objects = [] {
+                struct Row
+                {
+                    const char* mId;
+                    float mMinX, mMinY, mMaxX, mMaxY;
+                };
+                constexpr Row rows[] = {
+#include "largeobjects.inc"
+                };
+                std::unordered_map<ESM::RefId, Extents> result;
+                for (const Row& row : rows)
+                    result.emplace(
+                        ESM::RefId::stringRefId(row.mId), Extents{ row.mMinX, row.mMinY, row.mMaxX, row.mMaxY });
+                return result;
+            }();
+            const auto found = objects.find(id);
+            return found == objects.end() ? nullptr : &found->second;
+        }
+
+        // The horizontal distance to the object's origin, squared. A large object (a canton of Vivec reaches 3567
+        // units from its origin) counts from its nearest edge if that is closer: kSizeMargin away from the edge is
+        // like that far from the origin of a small one.
         float distance2(const MWWorld::Ptr& ptr, const osg::Vec3f& center)
         {
-            const osg::Vec3f pos = ptr.getRefData().getPosition().asVec3();
-            const float dx = pos.x() - center.x();
-            const float dy = pos.y() - center.y();
-            return dx * dx + dy * dy;
+            const ESM::Position& position = ptr.getRefData().getPosition();
+            const float dx = center.x() - position.pos[0];
+            const float dy = center.y() - position.pos[1];
+            const float toOrigin2 = dx * dx + dy * dy;
+            if (toOrigin2 < kNearRadius * kNearRadius)
+                return toOrigin2;
+            const Extents* extents = largeObject(ptr.getCellRef().getRefId());
+            if (extents == nullptr)
+                return toOrigin2;
+            // The point in the object's axes (its turn about the vertical only: large objects hardly tilt).
+            const float sin = std::sin(position.rot[2]);
+            const float cos = std::cos(position.rot[2]);
+            const float x = dx * cos - dy * sin;
+            const float y = dx * sin + dy * cos;
+            const float scale = ptr.getCellRef().getScale();
+            const float outX = std::max({ extents->mMinX * scale - x, x - extents->mMaxX * scale, 0.f });
+            const float outY = std::max({ extents->mMinY * scale - y, y - extents->mMaxY * scale, 0.f });
+            const float toEdge = std::sqrt(outX * outX + outY * outY) + kSizeMargin;
+            return std::min(toOrigin2, toEdge * toEdge);
         }
 
         // Npc::getModelsToPreload lists equipment only once the NPC's inventory exists, and OpenMW creates it when

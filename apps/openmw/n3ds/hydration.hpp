@@ -18,7 +18,8 @@ namespace MWWorld
 namespace omw3ds::hydration
 {
     // Objects are inserted inside kInsertRadius and removed outside kRemoveRadius (horizontal distance to the
-    // player): the viewing distance (2560) plus a margin for the size of objects, and some hysteresis.
+    // player): the viewing distance (2560) plus a margin for the size of objects, and some hysteresis. The distance
+    // to objects larger than that margin is measured from their edge (largeobjects.inc).
     constexpr float kInsertRadius = 3072.f;
     constexpr float kRemoveRadius = 3584.f;
     // Actors come in closer (still inside the thick fog): the floor under them (a dock, a bridge) must already be
