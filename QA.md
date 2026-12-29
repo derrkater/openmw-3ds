@@ -97,6 +97,8 @@ Yes, in Azahar with the New 3DS mode turned on.
 Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. In class creation, which is
 on the top screen, the circle pad moves a pointer.
 
+On the Inventory tab, with no item selected, Sort changes the order: by type, by weight or by value.
+
 </details>
 
 <details>
