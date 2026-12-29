@@ -2017,6 +2017,12 @@ namespace MWGui
 
     bool WindowManager::isInteractiveMessageBoxActive() const
     {
+#ifdef OPENMW_PLATFORM_3DS
+        // The bottom screen's pages are up in game mode. A confirmation asked from one (deleting a spell) is as a
+        // message box with buttons: the game pauses, and the buttons answer it instead of moving the player.
+        if (mGuiModes.empty() && mConfirmationDialog != nullptr && mConfirmationDialog->isVisible())
+            return true;
+#endif
         return mMessageBoxManager && mMessageBoxManager->isInteractiveMessageBox();
     }
 
@@ -2496,6 +2502,11 @@ namespace MWGui
         mKeyboardNavigation->setModalWindow(input->mMainWidget);
         mKeyboardNavigation->setDefaultFocus(input->mMainWidget, input->getDefaultKeyFocus());
 
+#ifdef OPENMW_PLATFORM_3DS
+        if (input == mConfirmationDialog && mGuiModes.empty())
+            updateVisible(); // from a page of the bottom screen: GUI mode while it's open (isInteractiveMessageBoxActive)
+#endif
+
         updateControllerButtonsOverlay();
     }
 
@@ -2524,6 +2535,11 @@ namespace MWGui
         }
         else
             mKeyboardNavigation->setModalWindow(mCurrentModals.back()->mMainWidget);
+
+#ifdef OPENMW_PLATFORM_3DS
+        if (input == mConfirmationDialog && mGuiModes.empty())
+            updateVisible(); // back to the game
+#endif
     }
 
     void WindowManager::onVideoKeyPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char value)

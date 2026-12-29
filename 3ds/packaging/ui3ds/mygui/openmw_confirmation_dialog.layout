@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- OpenMW's confirmation dialog on the 3DS: the message 290 wide instead of 338, so the dialog fits on the bottom screen
+     (WindowBase::center), and Yes and No further apart, for the finger. -->
+<MyGUI type="Layout">
+    <Widget type="Window" skin="MW_DialogNoTransp" layer="Modal" position="0 0 320 130" align="Center" name="_Main">
+        <Property key="Visible" value="false"/>
+
+        <Widget type="EditBox" skin="MW_TextEditClient" position="11 8 290 130" name="Message" align="Center Top">
+            <Property key="FontName" value="Default"/>
+            <Property key="TextAlign" value="Top HCenter"/>
+            <Property key="Static" value="true"/>
+            <Property key="WordWrap" value="true"/>
+            <Property key="MultiLine" value="true"/>
+            <Property key="NeedKey" value="false"/>
+        </Widget>
+
+        <Widget type="VBox" position="0 89 312 28" align="Center Bottom">
+            <Widget type="HBox">
+                <Property key="Spacing" value="24"/>
+
+                <Widget type="AutoSizedButton" skin="MW_Button" name="OkButton" align="Center Bottom">
+                    <Property key="Caption" value="#{Interface:Yes}"/>
+                </Widget>
+                <Widget type="AutoSizedButton" skin="MW_Button" name="CancelButton" align="Center Bottom">
+                    <Property key="Caption" value="#{Interface:No}"/>
+                </Widget>
+            </Widget>
+
+            <Widget type="Widget"/>
+        </Widget>
+    </Widget>
+</MyGUI>
