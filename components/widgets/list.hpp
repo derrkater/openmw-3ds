@@ -50,6 +50,16 @@ namespace Gui
         void scrollToTop();
         void setViewOffset(int offset);
 
+        /**
+         * Scroll by the smallest amount that brings the item at \a index (including its vertical
+         * padding) fully inside the visible area. Does nothing if it is already fully visible.
+         * \note relies on the widgets laid out by redraw(), so it is a no-op before the first draw.
+         */
+        void scrollToItem(size_t index);
+
+        /// Scroll so the last item is at the bottom of the visible area.
+        void scrollToBottom();
+
         void setPropertyOverride(std::string_view key, std::string_view value) override;
 
     protected:
@@ -61,6 +71,9 @@ namespace Gui
         void onItemSelected(MyGUI::Widget* sender);
 
     private:
+        /// Clamp \a position to the scrollable range and apply it.
+        void setScrollPosition(int position);
+
         MyGUI::ScrollView* mScrollView;
         MyGUI::Widget* mClient;
         std::string mListItemSkin;
