@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- A map note on the bottom screen (3DS): 320x222, above the button hint strip, centred there by center(). It shows the
+     note, OkButton opens the system keyboard on it. The widget names are those of mapwindow.cpp (EditNoteDialog). -->
+<MyGUI type="Layout">
+    <Widget type="Window" skin="MW_DialogNoTransp" layer="Modal" position="40 240 320 222" name="_Main">
+        <Widget type="TextBox" skin="HeaderText" position="8 6 304 20">
+            <Property key="TextAlign" value="Center"/>
+            <Property key="Caption" value="#{OMW3DS:MapNote}"/>
+        </Widget>
+        <Widget type="EditBox" skin="MW_TextBoxEditWithBorder" position="8 30 304 146" name="TextEdit">
+            <Property key="MultiLine" value="true"/>
+            <Property key="VisibleVScroll" value="true"/>
+            <Property key="WordWrap" value="true"/>
+            <Property key="TextAlign" value="Left Top"/>
+            <Property key="Static" value="true"/>
+            <Property key="NeedKey" value="false"/>
+        </Widget>
+        <!-- Delete away from the others -->
+        <Widget type="HBox" skin="" position="8 184 304 28">
+            <Widget type="AutoSizedButton" skin="MW_Button" name="DeleteButton">
+                <UserString key="TextPadding" value="16 12"/>
+                <Property key="Caption" value="#{Interface:Delete}"/>
+            </Widget>
+            <Widget type="Spacer"/>
+            <Widget type="AutoSizedButton" skin="MW_Button" name="OkButton">
+                <UserString key="TextPadding" value="16 12"/>
+                <Property key="Caption" value="#{OMW3DS:EditNote}"/>
+            </Widget>
+            <Widget type="AutoSizedButton" skin="MW_Button" name="CancelButton">
+                <UserString key="TextPadding" value="16 12"/>
+                <Property key="Caption" value="#{Interface:Close}"/>
+            </Widget>
+        </Widget>
+    </Widget>
+</MyGUI>

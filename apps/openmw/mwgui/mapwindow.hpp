@@ -279,6 +279,8 @@ namespace MWGui
         void onMouseDrag(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
         void onWorldButtonClicked(MyGUI::Widget* sender);
         void onMapDoubleClicked(MyGUI::Widget* sender);
+        /// Sets mEditingMarker's place to the point under the cursor on the local map
+        void setEditingMarkerToCursor();
         void onMapZoomed(MyGUI::Widget* sender, int rel);
         void zoomOnCursor(float speedDiff);
         void updateGlobalMap();
@@ -332,6 +334,20 @@ namespace MWGui
 
         EditNoteDialog mEditNoteDialog;
         ESM::CustomMarker mEditingMarker;
+
+#ifdef OPENMW_PLATFORM_3DS
+        // Map notes with the stylus: the "Add note" button arms the next tap on the local map, a tap on a note opens
+        // it. The system keyboard types the text.
+        void onAddNoteClicked3DS(MyGUI::Widget* sender);
+        void onMapTapped3DS(MyGUI::Widget* sender);
+        void onCustomMarkerTapped3DS(MyGUI::Widget* sender);
+        void setAddingNote3DS(bool adding);
+        void typeNote3DS(bool newNote);
+
+        MyGUI::Button* mAddNoteButton3DS = nullptr;
+        bool mAddingNote3DS = false;
+        bool mPanned3DS = false; // the current touch moved the map: lifting the stylus is no tap
+#endif
 
         void onPinToggled() override;
         void onTitleDoubleClicked() override;

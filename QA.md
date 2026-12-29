@@ -97,6 +97,9 @@ Yes, in Azahar with the New 3DS mode turned on.
 Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. In class creation, which is
 on the top screen, the circle pad moves a pointer.
 
+With the minimap and the full map turned on (Options, Experimental), tap the minimap to open the map. Tap Add note, then
+the place on the map, to write a note there. Tap a note to read, edit or delete it. Notes are kept in your save.
+
 </details>
 
 <details>
