@@ -243,6 +243,11 @@ namespace MWGui
 
             void setStateSelected(bool selected);
 
+#ifdef OPENMW_PLATFORM_3DS
+            /// Effects made while set, and wider than the bottom screen's tooltips, wrap onto a second line
+            static inline bool sFitBottomScreen3DS = false;
+#endif
+
         protected:
             virtual ~MWSpellEffect();
 

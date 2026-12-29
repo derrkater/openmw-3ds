@@ -451,6 +451,28 @@ namespace MWGui
         return tooltipSize;
     }
 
+#ifdef OPENMW_PLATFORM_3DS
+    MyGUI::IntSize ToolTips::fillItemInfo3DS(MyGUI::Widget* box, const MWWorld::Ptr& item, int count)
+    {
+        while (box->getChildCount())
+            MyGUI::Gui::getInstance().destroyWidget(box->getChildAt(0));
+
+        ToolTipInfo info = item.getClass().getToolTipInfo(item, count);
+        info.icon.clear(); // as over the inventory's items
+
+        // createToolTip wraps at 300 pixels, and resizes our own window too, which the crosshair's label may be using.
+        const MyGUI::IntCoord coord = mMainWidget->getCoord();
+        box->setSize(300, 300);
+        std::swap(mDynamicToolTipBox, box);
+        Widgets::MWSpellEffect::sFitBottomScreen3DS = true;
+        const MyGUI::IntSize size = createToolTip(info);
+        Widgets::MWSpellEffect::sFitBottomScreen3DS = false;
+        std::swap(mDynamicToolTipBox, box);
+        setCoord(coord.left, coord.top, coord.width, coord.height);
+        return size;
+    }
+#endif
+
     bool ToolTips::checkOwned()
     {
         if (mFocusObject.isEmpty())

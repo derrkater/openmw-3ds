@@ -176,6 +176,7 @@ namespace omw3ds
         {
             return { hud()->mWeapBox->getVisible(), hud()->mSpellBox->getVisible() };
         }
+        static MWGui::ToolTips& toolTips() { return *windows().mToolTips; }
         static MWGui::InventoryWindow* inventory() { return windows().mInventoryWindow; }
         static MWGui::SpellWindow* magic() { return windows().mSpellWindow; }
         static MWGui::StatsWindow* stats() { return windows().mStatsWindow; }
@@ -418,6 +419,78 @@ namespace omw3ds
             std::vector<MyGUI::Widget*> mHide;
         };
 
+        // ------------------------------------------------------------------ item description
+
+        // The selected item's tooltip over the bottom screen, until touched. Dragging moves one taller than the screen.
+        class ItemInfo
+        {
+        public:
+            void show(const MWWorld::Ptr& item, int count, int screenHeight)
+            {
+                if (mScreen == nullptr)
+                    create();
+                mScreen->setSize(kPageWidth, screenHeight);
+                const MyGUI::IntSize size = Hud3DS::toolTips().fillItemInfo3DS(mContent, item, count);
+                mContent->setSize(size);
+                mContent->setPosition(0, 0);
+                const MyGUI::IntSize shown(std::min(size.width, kPageWidth), std::min(size.height, screenHeight));
+                mPanel->setCoord((kPageWidth - shown.width) / 2, (screenHeight - shown.height) / 2, shown.width,
+                    shown.height);
+                mScreen->setVisible(true);
+            }
+
+            void hide()
+            {
+                if (mScreen != nullptr)
+                    mScreen->setVisible(false);
+            }
+
+        private:
+            void create()
+            {
+                // Takes every touch, so none reaches the page under it.
+                mScreen = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+                    "", MyGUI::IntCoord(kBottomX, kBottomY, kPageWidth, 240), MyGUI::Align::Default, "Popup");
+                mPanel = mScreen->createWidget<MyGUI::Widget>(
+                    "HUD_Box_NoTransp", MyGUI::IntCoord(), MyGUI::Align::Default);
+                mContent = mPanel->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default);
+                mPanel->setNeedMouseFocus(false);
+                mScreen->eventMouseButtonPressed += MyGUI::newDelegate(this, &ItemInfo::onPressed);
+                mScreen->eventMouseDrag += MyGUI::newDelegate(this, &ItemInfo::onDrag);
+                mScreen->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemInfo::onClick);
+            }
+
+            void onPressed(MyGUI::Widget*, int left, int top, MyGUI::MouseButton)
+            {
+                mLast = MyGUI::IntPoint(left, top);
+                mDragged = false;
+            }
+
+            void onDrag(MyGUI::Widget*, int left, int top, MyGUI::MouseButton)
+            {
+                const MyGUI::IntPoint diff = MyGUI::IntPoint(left, top) - mLast;
+                if (!mDragged && std::abs(diff.left) < 6 && std::abs(diff.top) < 6)
+                    return; // a stylus never holds quite still
+                mDragged = true;
+                mLast = MyGUI::IntPoint(left, top);
+                const MyGUI::IntPoint at = mContent->getPosition() + diff;
+                mContent->setPosition(std::clamp(at.left, mPanel->getWidth() - mContent->getWidth(), 0),
+                    std::clamp(at.top, mPanel->getHeight() - mContent->getHeight(), 0));
+            }
+
+            void onClick(MyGUI::Widget*)
+            {
+                if (!mDragged)
+                    hide();
+            }
+
+            MyGUI::Widget* mScreen = nullptr;
+            MyGUI::Widget* mPanel = nullptr;
+            MyGUI::Widget* mContent = nullptr;
+            MyGUI::IntPoint mLast;
+            bool mDragged = false;
+        };
+
         // ------------------------------------------------------------------ Inventory page
 
         class ItemsPage : public MWGui::Layout
@@ -429,6 +502,12 @@ namespace omw3ds
                 getWidget(mItemView, "ItemView3DS");
                 getWidget(mName, "ItemName3DS");
                 getWidget(mInfo, "ItemInfo3DS");
+                for (const char* name : { "InfoLine3DS", "InfoButton3DS" })
+                {
+                    mInfoButtons.push_back(nullptr);
+                    getWidget(mInfoButtons.back(), name);
+                    mInfoButtons.back()->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemsPage::onInfo);
+                }
                 getWidget(mUse, "UseButton3DS");
                 getWidget(mDrop, "DropButton3DS");
                 getWidget(mEncumbrance, "Encumbrance3DS");
@@ -481,7 +560,11 @@ namespace omw3ds
                 setVisible(true);
             }
 
-            void hide() { setVisible(false); }
+            void hide()
+            {
+                mItemInfo.hide();
+                setVisible(false);
+            }
 
             // While looting or trading, the button hint strip of the window on the top screen takes the bottom 18
             // rows (M17, test #97): the page is that much shorter, its item grid too.
@@ -550,6 +633,7 @@ namespace omw3ds
             void select(const MWWorld::Ptr& item)
             {
                 mSelected = item;
+                mItemInfo.hide();
                 mPicker.reset(!item.isEmpty());
                 showDetails();
             }
@@ -561,6 +645,8 @@ namespace omw3ds
                 mEncumbrance->setVisible(!selected);
                 mGold->setVisible(!selected);
                 mSort->setVisible(!selected);
+                for (MyGUI::Widget* button : mInfoButtons)
+                    button->setVisible(selected);
                 if (!selected)
                 {
                     mName->setCaption({});
@@ -599,6 +685,15 @@ namespace omw3ds
                 }
                 mUse->setCaptionWithReplacing(
                     equipped ? "#{OMW3DS:Unequip}" : (wearable ? "#{sEquip}" : "#{sUse}"));
+            }
+
+            void onInfo(MyGUI::Widget*)
+            {
+                const int index = findStack();
+                if (mSelected.isEmpty() || index < 0)
+                    return;
+                // Above the button hints while looting or trading (setLooting).
+                mItemInfo.show(mSelected, static_cast<int>(mModel->getItem(index).mCount), mLooting ? 222 : 240);
             }
 
             void onItemClicked(MWGui::ItemModel::ModelIndex index)
@@ -701,6 +796,8 @@ namespace omw3ds
             MWGui::ItemView* mItemView = nullptr;
             MyGUI::TextBox* mName = nullptr;
             MyGUI::TextBox* mInfo = nullptr;
+            std::vector<MyGUI::Widget*> mInfoButtons;
+            ItemInfo mItemInfo;
             MyGUI::Button* mUse = nullptr;
             MyGUI::Button* mDrop = nullptr;
             MyGUI::Button* mSort = nullptr;
