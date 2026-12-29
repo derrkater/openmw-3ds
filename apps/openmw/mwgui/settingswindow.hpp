@@ -1,6 +1,9 @@
 #ifndef MWGUI_SETTINGS_H
 #define MWGUI_SETTINGS_H
 
+#include <span>
+#include <string_view>
+
 #include <components/files/configurationmanager.hpp>
 #include <components/lua_ui/adapter.hpp>
 
@@ -141,7 +144,9 @@ namespace MWGui
         void collectFocusables3DS(bool keepFocus);
         void showFocus3DS();
         void useFocus3DS(int step);
-        // The level buttons (SettingType Level3DS, an int setting 0 Low, 1 Medium, 2 High).
+        // The level buttons (SettingType Level3DS): an int setting from 0, a caption for each value (Low, Medium, High
+        // unless the setting has its own).
+        std::span<const std::string_view> getLevelCaptions3DS(MyGUI::Widget* button) const;
         void setLevelCaption3DS(MyGUI::Widget* button);
         void changeLevel3DS(MyGUI::Widget* button, int step);
         void onLevelClicked3DS(MyGUI::Widget* sender);

@@ -37,6 +37,12 @@ namespace Settings
             makeMaxStrictSanitizerFloat(0) };
         SettingValue<float> mGyroVerticalSensitivity{ mIndex, "Input", "gyro vertical sensitivity",
             makeMaxStrictSanitizerFloat(0) };
+#ifdef OPENMW_PLATFORM_3DS
+        // Aiming by tilting the console (Options > Visuals): 0 Off, 1 Always, 2 Drawn, 3 Ranged (n3ds/gyro3ds.hpp)
+        SettingValue<int> mGyroAim3DS{ mIndex, "Input", "gyro aim", makeClampSanitizerInt(0, 3) };
+        SettingValue<float> mGyroAimSensitivity3DS{ mIndex, "Input", "gyro aim sensitivity",
+            makeClampSanitizerFloat(0.25f, 3) };
+#endif
     };
 }
 

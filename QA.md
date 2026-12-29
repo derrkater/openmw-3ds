@@ -97,6 +97,11 @@ Yes, in Azahar with the New 3DS mode turned on.
 Hold X or Y and press ZL or ZR to switch weapons or spells. Menus are on the touch screen. In class creation, which is
 on the top screen, the circle pad moves a pointer.
 
+You can also aim by tilting the console: turn it left or right to turn, tip it to look up or down. It's off by default.
+Turn it on in Options > Visuals: always, only with a weapon or magic ready (Drawn), or only with a bow, crossbow, thrown
+weapon, or touch or target spell ready (Ranged). The gyroscope uses some battery while this isn't Off. If the view
+drifts, put the console down for a second or two and it corrects itself.
+
 </details>
 
 <details>
