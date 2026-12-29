@@ -18,6 +18,7 @@ What we already know about in 0.2.0. No need to report these.
 * **The minimap and the full map are experimental** (in the Options' Experimental tab). They may cause short freezes.
 * **Aiming by tilting the console is new** (off by default, in the Options' Visuals tab). If a direction is reversed for
   you, tell us.
+  Map notes are on the local map only, not on the world map.
 * **The macOS setup app is experimental.** It hasn't been tried on a Mac yet. If it doesn't work, use the Python
   setup.
 

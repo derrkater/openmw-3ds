@@ -28,7 +28,8 @@ namespace omw3ds
     // an applet, is opened this way from a MyGUI dialog).
     void deferToFrame(std::function<void()> call);
     // The system keyboard (libctru's swkbd applet) over `text`: true when the player confirmed.
-    bool systemKeyboard(const std::string& hint, std::string& text, size_t maxLength);
+    // `multiLine`: its return key starts a new line.
+    bool systemKeyboard(const std::string& hint, std::string& text, size_t maxLength, bool multiLine = false);
 
     // While loading (loading screen draws, the data-loading wait loop): services the HOME button and
     // keeps the bottom screen updating. A close request while loading exits immediately.

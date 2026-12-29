@@ -4,6 +4,8 @@
   Nintendo 3DS skins, loaded after OpenMW's own (skins.xml).
   MW_Page3DS: a bottom-screen page (Stats, Magic): Morrowind's thick dialog frame with an opaque black inside, and the
   pin button OpenMW's pinnable windows expect, without size.
+  CustomMarkerButton3DS: the player's note on the maps (mwgui/mapwindow.cpp), a small sheet with two lines of writing in
+  the middle of 24x24 that take the stylus. Plain colours: OpenMW's icon comes with Tribunal. The code tints the paper.
 -->
 <MyGUI type="Resource" version="1.1">
     <Resource type="ResourceSkin" name="MW_Page3DS" size="256 54">
@@ -38,6 +40,23 @@
 
         <!-- WindowPinnableBase looks for the pin button: none to show on the 3DS -->
         <Child type="Button" skin="PinUp" offset="252 0 0 0" align="Right Top" name="Button"/>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="CustomMarkerButton3DS" version="3.2.0">
+        <Widget type="Widget" skin="" position="0 0 24 24" name="Root">
+            <Widget type="Widget" skin="FullBlackBG" position="6 5 12 14">
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="Widget" skin="DialogBG" position="7 6 10 12">
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="Widget" skin="FullBlackBG" position="9 9 6 1">
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="Widget" skin="FullBlackBG" position="9 12 6 1">
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+        </Widget>
     </Resource>
 
 </MyGUI>

@@ -107,6 +107,9 @@ Turn it on in Options > Visuals: always, only with a weapon or magic ready (Draw
 weapon, or touch or target spell ready (Ranged). The gyroscope uses some battery while this isn't Off. If the view
 drifts, put the console down for a second or two and it corrects itself.
 
+With the minimap and the full map turned on (Options, Experimental), tap the minimap to open the map. Tap Add note, then
+the place on the map, to write a note there. Tap a note to read, edit or delete it. Notes are kept in your save.
+
 </details>
 
 <details>
