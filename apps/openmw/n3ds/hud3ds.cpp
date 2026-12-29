@@ -1066,6 +1066,9 @@ namespace omw3ds
             hud.getWidget(sQuest.mButton, "FollowedQuest3DS");
             hud.getWidget(sQuest.mText, "FollowedQuestText3DS");
             hud.getWidget(sQuest.mLatest, "LatestQuest3DS");
+            // Gui::FontWrapper stretches every font to the interface's size: this one at its own, as takeLine measures it.
+            if (const MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(sQuest.mText->getFontName()))
+                sQuest.mText->setFontHeight(font->getDefaultHeight());
             sQuest.mButton->eventMouseButtonClick += MyGUI::newDelegate(&onFollowedQuestClicked);
             sQuest.mLatest->eventMouseButtonClick += MyGUI::newDelegate(&onLatestQuestClicked);
             sQuest.mBoundTo = &hud;
