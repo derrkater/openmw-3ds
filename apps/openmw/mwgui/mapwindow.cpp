@@ -15,6 +15,7 @@
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/globalmap.hpp>
 #include <components/settings/values.hpp>
+#include <components/widgets/box.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/windowmanager.hpp"
@@ -30,6 +31,7 @@
 
 #include "confirmationdialog.hpp"
 
+#include <algorithm>
 #include <numeric>
 
 namespace
@@ -54,6 +56,11 @@ namespace
         Global_ExploreOverlayLayer = 2,
         Global_MapLayer = 3
     };
+
+#ifdef OPENMW_PLATFORM_3DS
+    constexpr int touchReach3DS = 14; // pixels from a marker's centre: the markers are only 8 to 12 wide
+    constexpr int placeNameWidth3DS = 220; // longer names and notes wrap
+#endif
 }
 
 namespace MWGui
@@ -851,6 +858,22 @@ namespace MWGui
 
         LocalMapBase::init(mLocalMap, mPlayerArrowLocal, getLocalViewingDistance());
 
+#ifdef OPENMW_PLATFORM_3DS
+        // On the tooltips' layer, above the map's markers. Touches go through it.
+        mPlaceName3DS = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
+            "HUD_Box_NoTransp", MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default, "Popup");
+        mPlaceName3DS->setNeedMouseFocus(false);
+        mPlaceName3DS->setVisible(false);
+        mPlaceNameText3DS = mPlaceName3DS->createWidget<Gui::EditBox>(
+            "SandText", MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default);
+        mPlaceNameText3DS->setNeedMouseFocus(false);
+        mPlaceNameText3DS->setNeedKeyFocus(false);
+        mPlaceNameText3DS->setEditStatic(true);
+        mPlaceNameText3DS->setEditMultiLine(true);
+        mPlaceNameText3DS->setEditWordWrap(true);
+        mPlaceNameText3DS->setTextAlign(MyGUI::Align::HCenter | MyGUI::Align::Top);
+#endif
+
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
 
@@ -1047,6 +1070,9 @@ namespace MWGui
         WindowBase::setVisible(visible);
         MWGui::GuiMode mode = MWBase::Environment::get().getWindowManager()->getMode();
         mButton->setVisible(visible && mode != MWGui::GM_None);
+#ifdef OPENMW_PLATFORM_3DS
+        showPlaceName3DS(nullptr);
+#endif
 
         if (Settings::gui().mControllerMenus && mode == MWGui::GM_None && pinned() && visible)
         {
@@ -1214,12 +1240,114 @@ namespace MWGui
                 static_cast<int>(widgetPair.position.y()));
     }
 
-    void MapWindow::onDragStart(MyGUI::Widget* /*sender*/, int left, int top, MyGUI::MouseButton id)
+    void MapWindow::onDragStart([[maybe_unused]] MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id)
     {
         if (id != MyGUI::MouseButton::Left)
             return;
         mLastDragPos = MyGUI::IntPoint(left, top);
+#ifdef OPENMW_PLATFORM_3DS
+        if (std::find(mCustomMarkerWidgets.begin(), mCustomMarkerWidgets.end(), sender) != mCustomMarkerWidgets.end())
+            showPlaceName3DS(nullptr); // the player's own note, not the door beside it
+        else
+            touchPlace3DS(mLastDragPos);
+#endif
     }
+
+#ifdef OPENMW_PLATFORM_3DS
+    void MapWindow::touchPlace3DS(const MyGUI::IntPoint& touched)
+    {
+        MyGUI::Widget* nearest = nullptr;
+        int nearestDistance = touchReach3DS * touchReach3DS + 1;
+        const auto consider = [&](MyGUI::Widget* marker) {
+            if (!marker->getVisible())
+                return;
+            const MyGUI::IntCoord coord = marker->getAbsoluteCoord();
+            const int dx = coord.left + coord.width / 2 - touched.left;
+            const int dy = coord.top + coord.height / 2 - touched.top;
+            const int distance = dx * dx + dy * dy;
+            if (distance < nearestDistance)
+            {
+                nearest = marker;
+                nearestDistance = distance;
+            }
+        };
+
+        if (Settings::map().mGlobal)
+        {
+            for (const auto& [marker, elements] : mGlobalMapMarkers)
+                consider(marker.widget);
+        }
+        else if (mActiveCell)
+        {
+            for (MarkerWidget* marker : currentDoorMarkersWidgets())
+            {
+                // As the tooltips: nothing about the doors under the fog of war.
+                if (marker->getUserData<MarkerUserData>()->isPositionExplored())
+                    consider(marker);
+            }
+        }
+        showPlaceName3DS(nearest);
+    }
+
+    void MapWindow::showPlaceName3DS(MyGUI::Widget* marker)
+    {
+        const auto colour = [](std::string_view tag) {
+            return MyGUI::Colour::parse(MyGUI::LanguageManager::getInstance().replaceTags(MyGUI::UString(tag)));
+        };
+        if (mNamedMarker3DS != nullptr)
+            mNamedMarker3DS->setColour(colour("#{fontcolour=normal}"));
+        mNamedMarker3DS = marker;
+        if (marker == nullptr)
+        {
+            mPlaceName3DS->setVisible(false);
+            return;
+        }
+        marker->setColour(colour("#{fontcolour=normal_over}"));
+
+        // Local markers always have the data, the world map's only with notes there (setGlobalMapMarkerTooltip).
+        std::string text;
+        if (marker->getUserString("ToolTipType") == "MapMarker")
+        {
+            const MarkerUserData& data = *marker->getUserData<MarkerUserData>();
+            text = data.caption;
+            for (const std::string& note : data.notes)
+                text += "\n" + MyGUI::TextIterator::toTagsString(note).asUTF8();
+        }
+        else
+            text = marker->getUserString("Caption_TextOneLine");
+
+        // Wrapped at the widest first, then the box shrinks to the lines.
+        const MyGUI::IntPoint padding(8, 4);
+        mPlaceNameText3DS->setSize(placeNameWidth3DS, mLocalMap->getHeight());
+        mPlaceNameText3DS->setCaptionWithReplacing(text);
+        MyGUI::IntSize size = mPlaceNameText3DS->getTextSize();
+        size.width = std::min(size.width + 2, placeNameWidth3DS); // 2: rounding must not wrap it again
+        size.height = std::min(size.height, mLocalMap->getHeight() - 2 * padding.top);
+        mPlaceNameText3DS->setCoord(padding.left, padding.top, size.width, size.height);
+        mPlaceName3DS->setSize(size.width + 2 * padding.left, size.height + 2 * padding.top);
+        positionPlaceName3DS();
+    }
+
+    void MapWindow::positionPlaceName3DS()
+    {
+        if (mNamedMarker3DS == nullptr)
+            return;
+        const MyGUI::IntCoord map = mLocalMap->getAbsoluteCoord(); // the world map has the same place
+        const MyGUI::IntCoord marker = mNamedMarker3DS->getAbsoluteCoord();
+        const MyGUI::IntPoint centre(marker.left + marker.width / 2, marker.top + marker.height / 2);
+        mPlaceName3DS->setVisible(map.inside(centre)); // hidden while its marker is moved out of view
+
+        // Above the marker, clear of the stylus, or below it at the map's top edge.
+        const MyGUI::IntSize size = mPlaceName3DS->getSize();
+        constexpr int gap = 6;
+        int top = marker.top - gap - size.height;
+        if (top < map.top)
+            top = marker.bottom() + gap;
+        const int left = centre.left - size.width / 2;
+        mPlaceName3DS->setPosition(std::clamp(left, map.left, std::max(map.left, map.right() - size.width)),
+            std::clamp(top, map.top, std::max(map.top, map.bottom() - size.height)));
+    }
+#endif
 
     void MapWindow::onMouseDrag(MyGUI::Widget* /*sender*/, int left, int top, MyGUI::MouseButton id)
     {
@@ -1237,6 +1365,9 @@ namespace MWGui
             mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + diff);
 
         mLastDragPos = MyGUI::IntPoint(left, top);
+#ifdef OPENMW_PLATFORM_3DS
+        positionPlaceName3DS();
+#endif
     }
 
     void MapWindow::onWorldButtonClicked(MyGUI::Widget* /*sender*/)
@@ -1247,6 +1378,9 @@ namespace MWGui
 
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
+#ifdef OPENMW_PLATFORM_3DS
+        showPlaceName3DS(nullptr);
+#endif
 
         mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
         mControllerButtons.mX = global ? "#{Interface:Local}" : "#{Interface:World}";
@@ -1303,6 +1437,9 @@ namespace MWGui
         MyGUI::IntPoint viewoffs(
             static_cast<int>(viewsize.width * 0.5f - pos.left), static_cast<int>(viewsize.height * 0.5f - pos.top));
         mGlobalMap->setViewOffset(viewoffs);
+#ifdef OPENMW_PLATFORM_3DS
+        positionPlaceName3DS();
+#endif
     }
 
     void MapWindow::setGlobalMapPlayerPosition(float worldX, float worldY)
@@ -1343,6 +1480,9 @@ namespace MWGui
 
     void MapWindow::clear()
     {
+#ifdef OPENMW_PLATFORM_3DS
+        showPlaceName3DS(nullptr); // its marker is destroyed below
+#endif
         mMarkers.clear();
 
         mGlobalMapRender->clear();
@@ -1406,6 +1546,11 @@ namespace MWGui
 
     void MapWindow::doorMarkerCreated(MyGUI::Widget* marker)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        // Only the named marker is highlighted (showPlaceName3DS), not the one the stylus was last on.
+        marker->castType<MarkerWidget>()->setHoverColour(
+            MyGUI::Colour::parse(MyGUI::LanguageManager::getInstance().replaceTags("#{fontcolour=normal}")));
+#endif
         marker->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
         marker->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
         if (Settings::map().mAllowZooming)
@@ -1459,6 +1604,9 @@ namespace MWGui
             mGlobalMap->setViewOffset(
                 MyGUI::IntPoint(mGlobalMap->getViewOffset().left + dx, mGlobalMap->getViewOffset().top + dy));
         }
+#ifdef OPENMW_PLATFORM_3DS
+        positionPlaceName3DS();
+#endif
     }
 
     void MapWindow::setActiveControllerWindow(bool active)
