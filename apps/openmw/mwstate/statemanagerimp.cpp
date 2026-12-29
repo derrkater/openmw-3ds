@@ -48,6 +48,10 @@
 
 #include "quicksavemanager.hpp"
 
+#ifdef OPENMW_PLATFORM_3DS
+#include "../n3ds/memrelief.hpp"
+#endif
+
 void MWState::StateManager::cleanup(bool force)
 {
     if (mState != State_NoGame || force)
@@ -451,6 +455,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
     try
     {
         cleanup();
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::memrelief::onGameCleared(*MWBase::Environment::get().getResourceSystem());
+#endif
 
         Log(Debug::Info) << "Reading save file " << filepath.filename();
 

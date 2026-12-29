@@ -57,6 +57,11 @@ namespace Resource
         /// @note May be called from any thread if you do not add or remove resource managers at that point.
         void clearCache();
 
+        /// Clears the cache entries nothing references. Entries in use stay, so that loading them again shares them
+        /// instead of making a second copy.
+        /// @note May be called from any thread if you do not add or remove resource managers at that point.
+        void clearUnusedCache();
+
         /// Add this ResourceManager to be handled by the ResourceSystem.
         /// @note Does not transfer ownership.
         void addResourceManager(BaseResourceManager* resourceMgr);

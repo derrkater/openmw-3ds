@@ -205,6 +205,14 @@ namespace Resource
         mInstanceCache->clear();
     }
 
+    void BulletShapeManager::clearUnusedCache()
+    {
+        // Instances first: each holds the shape it was made from.
+        mInstanceCache->removeUnreferencedObjectsInCache();
+
+        ResourceManager<std::shared_ptr<const BulletShape>>::clearUnusedCache();
+    }
+
     void BulletShapeManager::reportStats(unsigned int frameNumber, osg::Stats* stats) const
     {
         Resource::reportStats("Shape", frameNumber, mCache->getStats(), *stats);

@@ -1372,6 +1372,14 @@ namespace Resource
         mSharedStateManager->clearCache();
     }
 
+    void SceneManager::clearUnusedCache()
+    {
+        NodeResourceManager<std::string>::clearUnusedCache();
+
+        std::lock_guard<std::mutex> lock(mSharedStateMutex);
+        mSharedStateManager->prune();
+    }
+
     void SceneManager::reportStats(unsigned int frameNumber, osg::Stats* stats) const
     {
         if (mIncrementalCompileOperation)

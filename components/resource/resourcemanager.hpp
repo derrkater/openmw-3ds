@@ -30,6 +30,7 @@ namespace Resource
         virtual ~BaseResourceManager() = default;
         virtual void updateCache(double referenceTime) = 0;
         virtual void clearCache() = 0;
+        virtual void clearUnusedCache() = 0;
         virtual void setExpiryDelay(double expiryDelay) = 0;
         virtual void reportStats(unsigned int frameNumber, osg::Stats* stats) const = 0;
         virtual void releaseGLObjects(osg::State* state) = 0;
@@ -58,6 +59,9 @@ namespace Resource
 
         /// Clear all cache entries.
         void clearCache() override { mCache->clear(); }
+
+        /// Clear the cache entries nothing references, without waiting for expiryDelay.
+        void clearUnusedCache() override { mCache->removeUnreferenced(); }
 
         /// How long to keep objects in cache after no longer being referenced.
         void setExpiryDelay(double expiryDelay) final { mExpiryDelay = expiryDelay; }
