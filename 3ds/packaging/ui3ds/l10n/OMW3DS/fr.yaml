@@ -39,3 +39,9 @@ ScreenshotBusy: "La capture d'écran précédente est encore en cours d'enregist
 Experimental: "Expérimental"
 FullMap: "Carte (touchez la mini-carte)"
 ExperimentalNote: "Ces fonctions sont encore en cours de développement. Elles peuvent provoquer de courts blocages ou des clignotements."
+# The full map's notes
+MapNote: "Note sur la carte"
+AddNote: "Ajouter une note"
+TapMap: "Touchez la carte"
+EditNote: "Modifier"
+DeleteNote: "Supprimer cette note ?"

@@ -1,6 +1,7 @@
 #include "mapwindow.hpp"
 
 #include <MyGUI_Button.h>
+#include <MyGUI_EditBox.h>
 #include <MyGUI_FactoryManager.h>
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
@@ -30,6 +31,12 @@
 
 #include "confirmationdialog.hpp"
 
+#ifdef OPENMW_PLATFORM_3DS
+#include "../n3ds/frame3ds.hpp"
+#endif
+
+#include <cstdlib>
+#include <limits>
 #include <numeric>
 
 namespace
@@ -54,6 +61,18 @@ namespace
         Global_ExploreOverlayLayer = 2,
         Global_MapLayer = 3
     };
+
+#ifdef OPENMW_PLATFORM_3DS
+    // The skin's size, mostly an invisible margin around a small note: room for the stylus
+    // (packaging/ui3ds/mygui/openmw_3ds.skin.xml). OpenMW's marker is a Tribunal icon, missing with Morrowind alone.
+    constexpr unsigned short customMarkerSize = 24;
+    constexpr std::string_view customMarkerSkin = "CustomMarkerButton3DS";
+    constexpr int panThreshold3DS = 6; // pixels: a stylus never holds quite still
+    constexpr size_t maxNoteLength3DS = 256;
+#else
+    constexpr unsigned short customMarkerSize = 16;
+    constexpr std::string_view customMarkerSkin = "CustomMarkerButton";
+#endif
 }
 
 namespace MWGui
@@ -341,13 +360,18 @@ namespace MWGui
             {
                 const ESM::CustomMarker& marker = it->second;
                 MarkerUserData markerPos(mLocalMapRender);
-                MarkerWidget* markerWidget = mLocalMap->createWidget<MarkerWidget>("CustomMarkerButton",
-                    getMarkerCoordinates(marker.mWorldX, marker.mWorldY, markerPos, 16), MyGUI::Align::Default);
+                MarkerWidget* markerWidget = mLocalMap->createWidget<MarkerWidget>(customMarkerSkin,
+                    getMarkerCoordinates(marker.mWorldX, marker.mWorldY, markerPos, customMarkerSize),
+                    MyGUI::Align::Default);
                 markerWidget->setDepth(Local_MarkerAboveFogLayer);
                 markerWidget->setUserString("ToolTipType", "Layout");
                 markerWidget->setUserString("ToolTipLayout", "TextToolTipOneLine");
                 markerWidget->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(marker.mNote));
+#ifdef OPENMW_PLATFORM_3DS
+                markerWidget->setNormalColour(MyGUI::Colour(1.0f, 0.8f, 0.3f)); // the note's paper
+#else
                 markerWidget->setNormalColour(MyGUI::Colour(0.6f, 0.6f, 0.6f));
+#endif
                 markerWidget->setHoverColour(MyGUI::Colour(1.0f, 1.0f, 1.0f));
                 markerWidget->setUserData(marker);
                 markerWidget->setNeedMouseFocus(true);
@@ -767,7 +791,7 @@ namespace MWGui
         for (MyGUI::Widget* widget : mCustomMarkerWidgets)
         {
             const auto& marker = *widget->getUserData<ESM::CustomMarker>();
-            widget->setCoord(getMarkerCoordinates(marker.mWorldX, marker.mWorldY, markerPos, 16));
+            widget->setCoord(getMarkerCoordinates(marker.mWorldX, marker.mWorldY, markerPos, customMarkerSize));
         }
 
         for (MyGUI::Widget* widget : mMagicMarkerWidgets)
@@ -842,8 +866,13 @@ namespace MWGui
         getWidget(mEventBoxLocal, "EventBoxLocal");
         mEventBoxLocal->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
         mEventBoxLocal->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
-#ifndef OPENMW_PLATFORM_3DS
-        // No map notes on the 3DS: a double tap while panning with the stylus would open the note editor.
+#ifdef OPENMW_PLATFORM_3DS
+        // No double tap: panning with the stylus would open the note editor. The button arms the next tap instead.
+        mEventBoxLocal->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onMapTapped3DS);
+        getWidget(mAddNoteButton3DS, "AddNoteButton");
+        mAddNoteButton3DS->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onAddNoteClicked3DS);
+        mAddNoteButton3DS->setVisible(!global);
+#else
         mEventBoxLocal->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &MapWindow::onMapDoubleClicked);
 #endif
         if (allowZooming)
@@ -869,6 +898,9 @@ namespace MWGui
 
     void MapWindow::onNoteEditOk()
     {
+#ifdef OPENMW_PLATFORM_3DS
+        typeNote3DS(false); // the dialog only shows the note, its button is "Edit"
+#else
         if (mEditNoteDialog.getDeleteButtonShown())
             mCustomMarkers.updateMarker(mEditingMarker, mEditNoteDialog.getText());
         else
@@ -878,12 +910,17 @@ namespace MWGui
         }
 
         mEditNoteDialog.setVisible(false);
+#endif
     }
 
     void MapWindow::onNoteEditDelete()
     {
         ConfirmationDialog* confirmation = MWBase::Environment::get().getWindowManager()->getConfirmationDialog();
+#ifdef OPENMW_PLATFORM_3DS
+        confirmation->askForConfirmation("#{OMW3DS:DeleteNote}"); // the game's text comes with Tribunal
+#else
         confirmation->askForConfirmation("#{sDeleteNote}");
+#endif
         confirmation->eventCancelClicked.clear();
         confirmation->eventOkClicked.clear();
         confirmation->eventOkClicked += MyGUI::newDelegate(this, &MapWindow::onNoteEditDeleteConfirm);
@@ -904,7 +941,7 @@ namespace MWGui
         mEditNoteDialog.setVisible(true);
     }
 
-    void MapWindow::onMapDoubleClicked(MyGUI::Widget* /*sender*/)
+    void MapWindow::setEditingMarkerToCursor()
     {
         MyGUI::IntPoint clickedPos = MyGUI::InputManager::getInstance().getMousePosition();
 
@@ -931,11 +968,99 @@ namespace MWGui
         ESM::RefId clickedId = getCellIdInWorldSpace(*mActiveCell, x, y);
 
         mEditingMarker.mCell = clickedId;
+    }
+
+    void MapWindow::onMapDoubleClicked(MyGUI::Widget* /*sender*/)
+    {
+        setEditingMarkerToCursor();
 
         mEditNoteDialog.setVisible(true);
         mEditNoteDialog.showDeleteButton(false);
         mEditNoteDialog.setText({});
     }
+
+#ifdef OPENMW_PLATFORM_3DS
+    void MapWindow::setAddingNote3DS(bool adding)
+    {
+        if (adding == mAddingNote3DS)
+            return;
+        mAddingNote3DS = adding;
+        mAddNoteButton3DS->setStateSelected(adding);
+        mAddNoteButton3DS->setCaptionWithReplacing(adding ? "#{OMW3DS:TapMap}" : "#{OMW3DS:AddNote}");
+    }
+
+    void MapWindow::onAddNoteClicked3DS(MyGUI::Widget* /*sender*/)
+    {
+        setAddingNote3DS(!mAddingNote3DS); // a second tap changes its mind
+    }
+
+    void MapWindow::onMapTapped3DS(MyGUI::Widget* /*sender*/)
+    {
+        if (mPanned3DS || !mAddingNote3DS)
+            return; // the map can still be panned to the place first
+        setAddingNote3DS(false);
+        setEditingMarkerToCursor();
+        typeNote3DS(true);
+    }
+
+    void MapWindow::onCustomMarkerTapped3DS(MyGUI::Widget* sender)
+    {
+        if (mPanned3DS)
+            return;
+        if (mAddingNote3DS)
+        {
+            onMapTapped3DS(sender); // a note right beside another one
+            return;
+        }
+
+        // The markers' margins overlap when notes are close together: the nearest one, not the topmost.
+        const MyGUI::IntPoint tapped = MyGUI::InputManager::getInstance().getMousePosition();
+        MyGUI::Widget* nearest = sender;
+        int nearestDistance = std::numeric_limits<int>::max();
+        for (MyGUI::Widget* widget : mCustomMarkerWidgets)
+        {
+            const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
+            const int dx = coord.left + coord.width / 2 - tapped.left;
+            const int dy = coord.top + coord.height / 2 - tapped.top;
+            const int distance = dx * dx + dy * dy;
+            if (distance < nearestDistance)
+            {
+                nearest = widget;
+                nearestDistance = distance;
+            }
+        }
+        onCustomMarkerDoubleClicked(nearest);
+    }
+
+    void MapWindow::typeNote3DS(bool newNote)
+    {
+        // Opened at the next frame's start, outside any drawing. Confirming it saves the note.
+        omw3ds::deferToFrame([this, newNote] {
+            std::string note = newNote ? std::string() : mEditingMarker.mNote;
+            const std::string hint = MyGUI::LanguageManager::getInstance().replaceTags("#{OMW3DS:MapNote}").asUTF8();
+            // A longer note (a save from a PC) keeps its whole text.
+            if (!omw3ds::systemKeyboard(hint, note, std::max(maxNoteLength3DS, note.size()), true))
+                return;
+            const bool empty = note.find_first_not_of(" \t\r\n") == std::string::npos;
+            if (newNote)
+            {
+                if (empty)
+                    return;
+                mEditingMarker.mNote = std::move(note);
+                mCustomMarkers.addMarker(mEditingMarker);
+                return;
+            }
+            if (empty)
+            {
+                onNoteEditDelete(); // nothing left to read: asks whether to delete it
+                return;
+            }
+            if (note != mEditingMarker.mNote)
+                mCustomMarkers.updateMarker(mEditingMarker, note);
+            mEditNoteDialog.setVisible(false);
+        });
+    }
+#endif
 
     void MapWindow::onMapZoomed(MyGUI::Widget* /*sender*/, int rel)
     {
@@ -1047,6 +1172,10 @@ namespace MWGui
         WindowBase::setVisible(visible);
         MWGui::GuiMode mode = MWBase::Environment::get().getWindowManager()->getMode();
         mButton->setVisible(visible && mode != MWGui::GM_None);
+#ifdef OPENMW_PLATFORM_3DS
+        if (!visible)
+            setAddingNote3DS(false);
+#endif
 
         if (Settings::gui().mControllerMenus && mode == MWGui::GM_None && pinned() && visible)
         {
@@ -1219,6 +1348,9 @@ namespace MWGui
         if (id != MyGUI::MouseButton::Left)
             return;
         mLastDragPos = MyGUI::IntPoint(left, top);
+#ifdef OPENMW_PLATFORM_3DS
+        mPanned3DS = false;
+#endif
     }
 
     void MapWindow::onMouseDrag(MyGUI::Widget* /*sender*/, int left, int top, MyGUI::MouseButton id)
@@ -1227,6 +1359,15 @@ namespace MWGui
             return;
 
         MyGUI::IntPoint diff = MyGUI::IntPoint(left, top) - mLastDragPos;
+
+#ifdef OPENMW_PLATFORM_3DS
+        if (!mPanned3DS)
+        {
+            if (std::abs(diff.left) < panThreshold3DS && std::abs(diff.top) < panThreshold3DS)
+                return; // still a tap
+            mPanned3DS = true;
+        }
+#endif
 
         if (!Settings::map().mGlobal)
         {
@@ -1247,6 +1388,10 @@ namespace MWGui
 
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
+#ifdef OPENMW_PLATFORM_3DS
+        setAddingNote3DS(false);
+        mAddNoteButton3DS->setVisible(!global); // notes are the local map's
+#endif
 
         mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
         mControllerButtons.mX = global ? "#{Interface:Local}" : "#{Interface:World}";
@@ -1397,7 +1542,9 @@ namespace MWGui
     {
         marker->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
         marker->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
-#ifndef OPENMW_PLATFORM_3DS
+#ifdef OPENMW_PLATFORM_3DS
+        marker->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onCustomMarkerTapped3DS);
+#else
         marker->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &MapWindow::onCustomMarkerDoubleClicked);
 #endif
         if (Settings::map().mAllowZooming)
@@ -1406,6 +1553,9 @@ namespace MWGui
 
     void MapWindow::doorMarkerCreated(MyGUI::Widget* marker)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        marker->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onMapTapped3DS); // a note on a door
+#endif
         marker->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
         marker->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
         if (Settings::map().mAllowZooming)
@@ -1419,6 +1569,13 @@ namespace MWGui
 
     bool MapWindow::onControllerButtonEvent(const SDL_ControllerButtonEvent& arg)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        if (arg.button == SDL_CONTROLLER_BUTTON_B && mAddingNote3DS)
+        {
+            setAddingNote3DS(false); // B leaves the note first, then the map
+            return true;
+        }
+#endif
         if (arg.button == SDL_CONTROLLER_BUTTON_B)
             MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
         else if (arg.button == SDL_CONTROLLER_BUTTON_X)
@@ -1503,6 +1660,11 @@ namespace MWGui
             mControllerButtons.mA = "#{Interface:OK}";
             mControllerButtons.mB = "#{Interface:Cancel}";
         }
+#ifdef OPENMW_PLATFORM_3DS
+        mControllerButtons.mA = "#{OMW3DS:EditNote}";
+        mControllerButtons.mB = "#{Interface:Close}";
+        mDisableGamepadCursor = true; // A is the selected button, not a click where the stylus last was
+#endif
     }
 
     void EditNoteDialog::showDeleteButton(bool show)
@@ -1518,6 +1680,11 @@ namespace MWGui
     void EditNoteDialog::setText(const std::string& text)
     {
         mTextEdit->setCaption(MyGUI::TextIterator::toTagsString(text));
+#ifdef OPENMW_PLATFORM_3DS
+        // A long note is read from its start (MyGUI scrolls to the text's end).
+        if (MyGUI::EditBox* edit = mTextEdit->castType<MyGUI::EditBox>(false))
+            edit->setVScrollPosition(0);
+#endif
     }
 
     std::string EditNoteDialog::getText()
@@ -1529,11 +1696,14 @@ namespace MWGui
     {
         WindowModal::onOpen();
         center();
+#ifndef OPENMW_PLATFORM_3DS // the system keyboard types there, the text only shows
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mTextEdit);
+#endif
 
         if (Settings::gui().mControllerMenus)
         {
             mControllerFocus = getDeleteButtonShown() ? 1 : 0;
+            mDeleteButton->setStateSelected(false);
             mOkButton->setStateSelected(true);
             mCancelButton->setStateSelected(false);
         }

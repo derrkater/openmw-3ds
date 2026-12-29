@@ -689,11 +689,17 @@ namespace MWGui
 
     void HUD::customMarkerCreated(MyGUI::Widget* marker)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        marker->setNeedMouseFocus(false); // a tap goes through to the minimap, which opens the full map
+#endif
         marker->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onMapClicked);
     }
 
     void HUD::doorMarkerCreated(MyGUI::Widget* marker)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        marker->setNeedMouseFocus(false);
+#endif
         marker->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onMapClicked);
     }
 

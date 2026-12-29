@@ -422,13 +422,13 @@ namespace omw3ds
 
     uint32_t gRestoresSeen = 0; // p3ds::restoreCount() last handled (onEngineFrame)
 
-    bool systemKeyboard(const std::string& hint, std::string& text, size_t maxLength)
+    bool systemKeyboard(const std::string& hint, std::string& text, size_t maxLength, bool multiLine)
     {
         SwkbdState keyboard;
         swkbdInit(&keyboard, SWKBD_TYPE_NORMAL, 2, static_cast<int>(maxLength));
         swkbdSetHintText(&keyboard, hint.c_str());
         swkbdSetInitialText(&keyboard, text.c_str());
-        swkbdSetFeatures(&keyboard, SWKBD_DARKEN_TOP_SCREEN);
+        swkbdSetFeatures(&keyboard, SWKBD_DARKEN_TOP_SCREEN | (multiLine ? SWKBD_MULTILINE : 0));
         std::vector<char> buffer(maxLength * 4 + 1, 0);
         const SwkbdButton button = swkbdInputText(&keyboard, buffer.data(), buffer.size());
         P3DS_LOGI("system keyboard: %s", button == SWKBD_BUTTON_CONFIRM ? "confirmed" : "cancelled");

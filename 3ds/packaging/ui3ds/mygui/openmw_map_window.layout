@@ -4,7 +4,8 @@
   Nintendo 3DS: OpenMW's map window (mwgui/mapwindow.cpp) as the bottom screen's full map, opened by tapping the
   minimap (GM_Map3DS, Options > Experimental): the whole bottom screen above the button hint strip (canvas 40, 240,
   320x222), the game paused. The maps pan with the stylus (OpenMW's drag), B closes, X switches local and world, Y
-  centres on the player. Same widget names as OpenMW's layout.
+  centres on the player. "Add note" arms the next tap on the local map, a tap on a note opens it. Same widget names as
+  OpenMW's layout, plus AddNoteButton.
 -->
 <MyGUI type="Layout">
     <Widget type="Window" skin="MW_Page3DS" layer="Windows" position="40 240 320 222" name="_Main">
@@ -38,6 +39,13 @@
         <Widget type="AutoSizedButton" skin="MW_Button" position="245 186 61 22" align="Bottom Right" name="WorldButton">
             <Property key="ExpandDirection" value="Left"/>
             <Property key="NeedKey" value="false"/>
+        </Widget>
+
+        <!-- Then a tap on the local map places the note -->
+        <Widget type="AutoSizedButton" skin="MW_Button" position="6 182 90 26" align="Bottom Left" name="AddNoteButton">
+            <Property key="NeedKey" value="false"/>
+            <UserString key="TextPadding" value="24 10"/>
+            <Property key="Caption" value="#{OMW3DS:AddNote}"/>
         </Widget>
     </Widget>
 </MyGUI>

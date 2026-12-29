@@ -14,6 +14,7 @@ What we already know about in 0.2.0. No need to report these.
 * **Books have more pages** than on PC, so the text can be read on the top screen.
 * **Taking a screenshot can freeze the game** for a few seconds.
 * **The minimap and the full map are experimental** (in the Options' Experimental tab). They may cause short freezes.
+  Map notes are on the local map only, not on the world map.
 * **The macOS setup app is experimental.** It hasn't been tried on a Mac yet. If it doesn't work, use the Python
   setup.
 
