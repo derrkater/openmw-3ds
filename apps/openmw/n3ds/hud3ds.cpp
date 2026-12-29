@@ -377,6 +377,9 @@ namespace omw3ds
                 mHide = std::move(hide);
             }
 
+            // The slots are showing.
+            bool isOpen() const { return mRow != nullptr && mRow->getVisible(); }
+
             // Back to the button (shown if `available`).
             void reset(bool available)
             {
@@ -693,6 +696,7 @@ namespace omw3ds
         std::unique_ptr<ItemsPage> sItems;
         QuickKeyPicker sMagicPicker;
         const MWGui::SpellWindow* sMagicBoundTo = nullptr;
+        MyGUI::Widget* sMagicDelete = nullptr;
         Tab sShown = Tab::None;
 
         // Home shows the HUD. A tab shows its page, or the HUD again if it's already shown.
@@ -736,8 +740,19 @@ namespace omw3ds
         {
             if (&window == sMagicBoundTo)
                 return;
-            sMagicPicker.bind(window, [](int slot) { Hud3DS::assignSelectedMagic(slot); });
+            window.getWidget(sMagicDelete, "DeleteSpellButton");
+            sMagicPicker.bind(
+                window, [](int slot) { Hud3DS::assignSelectedMagic(slot); }, { sMagicDelete });
             sMagicBoundTo = &window;
+        }
+
+        // Delete, while a spell is selected (not a magic item) and the quick key slots don't have its place. Powers and
+        // the race's or birthsign's spells keep it: SpellWindow says why they can't be deleted.
+        void updateMagicPage()
+        {
+            const bool available = !sMagicPicker.isOpen() && !windows().getSelectedSpell().empty();
+            if (sMagicDelete->getVisible() != available)
+                sMagicDelete->setVisible(available);
         }
 
         // OpenMW's window as a page: under the tab bar, whatever its settings say.
@@ -789,6 +804,8 @@ namespace omw3ds
                 }
                 sShown = tab;
             }
+            if (tab == Tab::Magic && sMagicDelete != nullptr)
+                updateMagicPage();
             showWindow(Hud3DS::magic(), tab == Tab::Magic);
             showWindow(Hud3DS::stats(), tab == Tab::Stats);
             // A page replaces the HUD panel: OpenMW's own HUD toggle (the one bound to F12 on the PC), which the
