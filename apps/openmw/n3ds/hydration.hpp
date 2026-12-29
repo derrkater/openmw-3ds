@@ -33,6 +33,9 @@ namespace omw3ds::hydration
     // Scene::loadCell: the position the cell is loaded around (the player's).
     void setLoadCenter(const osg::Vec3f& position);
 
+    // Forgets the active cells and the preloads under way (which hold their models): the cells are changing.
+    void reset();
+
     // Scene::insertCell (exterior cells): drops the objects outside kInsertRadius from the load center.
     void filterInsert(std::vector<MWWorld::Ptr>& toInsert);
 

@@ -95,6 +95,12 @@ namespace Resource
             (*it)->clearCache();
     }
 
+    void ResourceSystem::clearUnusedCache()
+    {
+        for (BaseResourceManager* manager : mResourceManagers)
+            manager->clearUnusedCache();
+    }
+
     void ResourceSystem::addResourceManager(BaseResourceManager* resourceMgr)
     {
         mResourceManagers.push_back(resourceMgr);

@@ -136,6 +136,26 @@ namespace Resource
             objectsToRemove.clear();
         }
 
+        /** Remove the objects nothing outside the cache references, whatever their expiry time. */
+        void removeUnreferenced()
+        {
+            std::vector<ValueType> objectsToRemove;
+            {
+                std::lock_guard<std::mutex> lock(mMutex);
+                std::erase_if(mItems, [&](auto& v) {
+                    Item& item = v.second;
+                    // nullptr items record that there is nothing to load: they cost nothing.
+                    if (item.mValue == nullptr || useCount(item.mValue) > 1)
+                        return false;
+                    ++mExpired;
+                    objectsToRemove.push_back(std::move(item.mValue));
+                    return true;
+                });
+            }
+            // the actual release happens outside of the lock
+            objectsToRemove.clear();
+        }
+
         /** Remove all objects in the cache regardless of having external references or expiry times.*/
         void clear()
         {

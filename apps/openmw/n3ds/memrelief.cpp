@@ -1,13 +1,16 @@
 #include "memrelief.hpp"
+#include "hydration.hpp"
 
 #include <cstdio>
 
 #include <components/debug/debuglog.hpp>
 #include <components/resource/resourcesystem.hpp>
+#include <components/sceneutil/unrefqueue.hpp>
 #include <components/settings/values.hpp>
 
 #include <platform3ds/log.hpp>
 #include <platform3ds/memstats.hpp>
+#include <platform3ds/pools.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/scriptmanager.hpp"
@@ -27,6 +30,34 @@ namespace omw3ds::memrelief
         bool gEvictPending = false;
         bool gLowMemory = false; // the last cell change found less than kLowHeadroom left
         constexpr unsigned kKeptCellsLow = 4;
+        SceneUtil::UnrefQueue* gUnrefQueue = nullptr;
+        uint32_t gEmergencyGrowthsSeen = 0;
+
+        // Frees what nothing uses any more. The order matters: the objects taken out of the scene hold the models
+        // and textures they were made from, so the caches could free next to nothing before them.
+        void freeUnused(Resource::ResourceSystem& resources)
+        {
+            if (gUnrefQueue != nullptr)
+                gUnrefQueue->clear();
+            // Not clearCache: what the cells that stay use would be loaded a second time.
+            resources.clearUnusedCache();
+            MWBase::LuaManager* luaManager = MWBase::Environment::get().getLuaManager();
+            if (auto* lua = dynamic_cast<MWLua::LuaManager*>(luaManager))
+                lua->gcStep(1 << 20); // steps of 1 KB: a full cycle
+        }
+
+        bool freeUnusedIfLow(Resource::ResourceSystem& resources)
+        {
+            const p3ds::mem::Stats before = p3ds::mem::queryExact();
+            if (before.heapUsed + kLowHeadroom < before.heapTotal)
+                return false;
+            freeUnused(resources);
+            const p3ds::mem::Stats after = p3ds::mem::queryExact();
+            P3DS_LOGI("memrelief: heap %.1f of %.1f MB, the old scene, caches and Lua freed %.1f MB",
+                p3ds::mem::toMB(before.heapUsed), p3ds::mem::toMB(before.heapTotal),
+                (double(before.heapUsed) - double(after.heapUsed)) / 1048576.0);
+            return true;
+        }
 
         // Debug builds: sdmc:/openmw/evict-test keeps 1 cell, so a short emulator run evicts and restores.
         unsigned keptCells()
@@ -48,21 +79,29 @@ namespace omw3ds::memrelief
     void onCellChange(Resource::ResourceSystem& resources)
     {
         gEvictPending = true;
-        const p3ds::mem::Stats before = p3ds::mem::queryExact();
-        gLowMemory = before.heapUsed + kLowHeadroom >= before.heapTotal;
-        if (!gLowMemory)
-            return;
-        resources.clearCache();
-        MWBase::LuaManager* luaManager = MWBase::Environment::get().getLuaManager();
-        if (auto* lua = dynamic_cast<MWLua::LuaManager*>(luaManager))
-            lua->gcStep(1 << 20); // steps of 1 KB: a full cycle
-        const p3ds::mem::Stats after = p3ds::mem::queryExact();
-        P3DS_LOGI("memrelief: heap %.1f of %.1f MB, caches and Lua freed %.1f MB", p3ds::mem::toMB(before.heapUsed),
-            p3ds::mem::toMB(before.heapTotal), (double(before.heapUsed) - double(after.heapUsed)) / 1048576.0);
+        hydration::reset(); // its preloads hold models of the old cells
+        gLowMemory = freeUnusedIfLow(resources);
+    }
+
+    void onGameCleared(Resource::ResourceSystem& resources)
+    {
+        hydration::reset();
+        freeUnusedIfLow(resources);
+    }
+
+    void setUnrefQueue(SceneUtil::UnrefQueue* queue)
+    {
+        gUnrefQueue = queue;
     }
 
     void onFrame()
     {
+        if (const uint32_t growths = p3ds::pools::emergencyGrowths(); growths != gEmergencyGrowthsSeen)
+        {
+            gEmergencyGrowthsSeen = growths;
+            P3DS_LOGW("memrelief: out of heap, took memory from the GPU (%u times so far)", unsigned(growths));
+            freeUnused(*MWBase::Environment::get().getResourceSystem());
+        }
         if (!gEvictPending)
             return;
         gEvictPending = false;

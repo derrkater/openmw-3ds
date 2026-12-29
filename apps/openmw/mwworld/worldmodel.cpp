@@ -5,6 +5,7 @@
 #include <optional>
 #include <stdexcept>
 #ifdef OPENMW_PLATFORM_3DS
+#include <cstring>
 #include <sstream>
 #endif
 
@@ -547,6 +548,88 @@ std::size_t MWWorld::WorldModel::evictedBytes() const
     return bytes;
 }
 
+namespace
+{
+    void writeEvictHeader(ESM::ESMWriter& writer, std::ostream& stream)
+    {
+        writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
+        writer.setVersion(0);
+        writer.setType(0);
+        writer.setAuthor("");
+        writer.setDescription("");
+        writer.save(stream);
+    }
+
+    // Whether a record's subrecords (the bytes after its header) include one of that name. Also true when they don't
+    // add up to the record: it is then better read the normal way.
+    bool mayHaveSubRecord(std::string_view record, std::string_view name)
+    {
+        while (!record.empty())
+        {
+            constexpr std::size_t header = 4 + sizeof(uint32_t);
+            if (record.size() < header || record.substr(0, 4) == name)
+                return true;
+            uint32_t size = 0;
+            std::memcpy(&size, record.data() + 4, sizeof(size));
+            if (size > record.size() - header)
+                return true;
+            record.remove_prefix(header + size);
+        }
+        return false;
+    }
+}
+
+const std::string& MWWorld::WorldModel::getEvictHeader()
+{
+    if (mEvictHeader.empty())
+    {
+        ESM::ESMWriter writer;
+        std::ostringstream stream;
+        writeEvictHeader(writer, stream);
+        writer.close();
+        mEvictHeader = stream.str();
+    }
+    return mEvictHeader;
+}
+
+bool MWWorld::WorldModel::deferRecord(ESM::ESMReader& reader)
+{
+    // restoreEvicted reads the record back as this version writes it, with the content files' current indices.
+    if (reader.getFormatVersion() != ESM::CurrentSaveGameFormatVersion || reader.mActorIdConverter != nullptr
+        || !reader.isContentFileMappingIdentity())
+        return false;
+
+    const ESM::ESM_Context start = reader.getContext();
+    const ESM::RefId id = reader.getCellId();
+    reader.restoreContext(start);
+
+    // Already there: an earlier record moved something into it, or the player is in it. Unknown: dropped or created
+    // the normal way.
+    if (id == draftCellId || mCells.contains(id) || !createCell(id, mStore).has_value())
+        return false;
+
+    const uint32_t size = static_cast<uint32_t>(start.leftRec);
+    std::string record;
+    record.reserve(sizeof(uint32_t) * 4 + size);
+    const auto append = [&](uint32_t value) { record.append(reinterpret_cast<const char*>(&value), sizeof(value)); };
+    append(ESM::REC_CSTA);
+    append(size);
+    append(0); // unused
+    append(0); // flags
+    const std::size_t headerSize = record.size();
+    record.resize(headerSize + size);
+    reader.getExact(record.data() + headerSize, size);
+    reader.restoreContext(start);
+
+    // References moved to another cell are tracked by pointer in both (as in evictCells).
+    if (mayHaveSubRecord(std::string_view(record).substr(headerSize), "MVRF"))
+        return false;
+
+    mEvicted[id] = std::move(record);
+    reader.skipRecord();
+    return true;
+}
+
 std::size_t MWWorld::WorldModel::evictCells(const std::function<bool(const CellStore&)>& pinned, std::size_t maxKept)
 {
     std::vector<std::pair<uint64_t, CellStore*>> candidates;
@@ -573,20 +656,12 @@ std::size_t MWWorld::WorldModel::evictCells(const std::function<bool(const CellS
             try
             {
                 ESM::ESMWriter writer;
-                writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
-                writer.setVersion(0);
-                writer.setType(0);
-                writer.setAuthor("");
-                writer.setDescription("");
                 std::ostringstream stream;
-                writer.save(stream);
+                writeEvictHeader(writer, stream);
                 const std::size_t headerEnd = static_cast<std::size_t>(stream.tellp());
                 writeCell(writer, *cellStore);
                 writer.close();
-                std::string bytes = stream.str();
-                if (mEvictHeader.empty())
-                    mEvictHeader = bytes.substr(0, headerEnd);
-                mEvicted[id] = bytes.substr(headerEnd);
+                mEvicted[id] = stream.str().substr(headerEnd);
 #ifdef OPENMW3DS_DEBUG
                 mEvictedSignature[id] = signature(*cellStore);
 #endif
@@ -637,7 +712,7 @@ bool MWWorld::WorldModel::selfTestEviction(std::size_t count)
     bool ok = true;
     std::vector<ESM::RefId> ids;
     for (const auto& [id, record] : mEvicted)
-        if (ids.size() < count)
+        if (ids.size() < count && mEvictedSignature.contains(id)) // not those deferRecord kept
             ids.push_back(id);
     for (const ESM::RefId& id : ids)
     {
@@ -664,7 +739,7 @@ void MWWorld::WorldModel::restoreEvicted(CellStore& cell)
     try
     {
         ESM::ESMReader reader;
-        reader.open(std::make_unique<std::istringstream>(mEvictHeader + record), "evicted cell");
+        reader.open(std::make_unique<std::istringstream>(getEvictHeader() + record), "evicted cell");
         if (reader.hasMoreRecs())
         {
             const ESM::NAME name = reader.getRecName();
@@ -707,6 +782,11 @@ bool MWWorld::WorldModel::readRecord(ESM::ESMReader& reader, uint32_t type)
 {
     if (type == ESM::REC_CSTA)
     {
+#ifdef OPENMW_PLATFORM_3DS
+        // Not for restoreEvicted: the cell it reads back is in mCells.
+        if (deferRecord(reader))
+            return true;
+#endif
         ESM::CellState state;
         state.mId = reader.getCellId();
 

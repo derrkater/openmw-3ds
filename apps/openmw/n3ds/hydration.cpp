@@ -120,6 +120,14 @@ namespace omw3ds::hydration
         gLoadCenter = position;
     }
 
+    void reset()
+    {
+        gCells.clear();
+        gFailed.clear();
+        gPreloaded.clear();
+        gPending.clear();
+    }
+
     void filterInsert(std::vector<MWWorld::Ptr>& toInsert)
     {
         const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();

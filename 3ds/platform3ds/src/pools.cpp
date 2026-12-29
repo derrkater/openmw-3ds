@@ -330,6 +330,8 @@ namespace p3ds::pools
         bool gLuaTried = false;
         constexpr size_t kLuaPoolSize = 8u * 1024u * 1024u; // Lua peaked at 6.4 MB in test #67
         constexpr size_t kGrowStep = 2u * 1024u * 1024u;
+        constexpr size_t kGrowStepEmergency = 512u * 1024u;
+        uint32_t gEmergencyGrowths = 0;
 
         struct Lock
         {
@@ -338,18 +340,25 @@ namespace p3ds::pools
         };
 
         // Under the lock. The first region: the linear memory beyond the GPU reserve (as the old heap
-        // extension took). Later ones: kGrowStep (or the request) while kGpuFloor stays free.
-        bool growLarge(size_t request)
+        // extension took). Later ones: kGrowStep (or the request) while kGpuFloor stays free, or only the request
+        // when a whole step no longer fits. In an emergency (the allocation fails otherwise), kGrowStepEmergency
+        // while kGpuFloorEmergency stays free.
+        bool growLarge(size_t request, bool emergency)
         {
             const size_t avail = linearSpaceFree();
+            // The region's headers, and findFree rounding the request up to the next list (1/32 of it).
+            const size_t needed = (request + request / 16 + 64 * 1024 + 0xFFFF) & ~size_t(0xFFFF);
             size_t bytes = 0;
             if (gLarge.total() == 0 && avail > p3ds_linear_gpu_reserve + request + 64 * 1024)
                 bytes = (avail - p3ds_linear_gpu_reserve) & ~size_t(0xFFFF);
             else
             {
-                bytes = (request + 64 * 1024 > kGrowStep ? request + 64 * 1024 : kGrowStep);
-                bytes = (bytes + 0xFFFF) & ~size_t(0xFFFF);
-                if (avail < kGpuFloor + bytes)
+                const size_t step = emergency ? kGrowStepEmergency : kGrowStep;
+                const size_t floor = emergency ? kGpuFloorEmergency : kGpuFloor;
+                bytes = needed > step ? needed : step;
+                if (avail < floor + bytes)
+                    bytes = needed;
+                if (avail < floor + bytes)
                     return false;
             }
             void* mem = linearMemAlign(bytes, 0x1000);
@@ -367,9 +376,19 @@ namespace p3ds::pools
         {
             Lock lock;
             void* p = gLarge.alloc(size);
-            if (p == nullptr && growLarge(size))
+            if (p == nullptr && growLarge(size, false))
                 p = gLarge.alloc(size);
             return p;
+        }
+
+        // Every pool is full: into the memory kept for the GPU.
+        void* emergencyAlloc(size_t size)
+        {
+            Lock lock;
+            if (!growLarge(size, true))
+                return nullptr;
+            __atomic_add_fetch(&gEmergencyGrowths, 1, __ATOMIC_RELAXED);
+            return gLarge.alloc(size);
         }
 
         size_t usableSize(void* p)
@@ -387,6 +406,11 @@ namespace p3ds::pools
     {
         Lock lock;
         return gLarge.stats();
+    }
+
+    uint32_t emergencyGrowths()
+    {
+        return __atomic_load_n(&gEmergencyGrowths, __ATOMIC_RELAXED);
     }
 
     PoolStats lua()
@@ -493,8 +517,12 @@ extern "C"
             if (void* p = largeAlloc(size))
                 return p;
         }
-        Lock lock;
-        return gLua.alloc(size);
+        {
+            Lock lock;
+            if (void* p = gLua.alloc(size))
+                return p;
+        }
+        return emergencyAlloc(size);
     }
 
     void __wrap_free(void* ptr)

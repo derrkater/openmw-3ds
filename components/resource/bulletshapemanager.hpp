@@ -46,6 +46,8 @@ namespace Resource
 
         void clearCache() override;
 
+        void clearUnusedCache() override;
+
         void reportStats(unsigned int frameNumber, osg::Stats* stats) const override;
 
     private:

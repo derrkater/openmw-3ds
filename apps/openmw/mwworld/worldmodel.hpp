@@ -112,6 +112,10 @@ namespace MWWorld
         /// Evicts the least recently used loaded cells beyond @a maxKept that @a pinned doesn't keep. Returns how
         /// many were evicted.
         std::size_t evictCells(const std::function<bool(const CellStore&)>& pinned, std::size_t maxKept);
+        /// Keeps a saved cell's record as if the cell had been evicted, instead of loading the cell: a save holds
+        /// every cell the player ever changed (200 of them take ~20 MB loaded, all at once). Returns false, with
+        /// the reader where it was, for a record that has to be read now.
+        bool deferRecord(ESM::ESMReader& reader);
         bool isEvicted(const ESM::RefId& id) const { return mEvicted.contains(id); }
         void restoreEvicted(CellStore& cell);
         std::size_t evictedCount() const { return mEvicted.size(); }
@@ -139,6 +143,7 @@ namespace MWWorld
 #ifdef OPENMW_PLATFORM_3DS
         std::unordered_map<ESM::RefId, std::string> mEvicted; // REC_CSTA records
         std::string mEvictHeader; // the TES3 header the records are read back with
+        const std::string& getEvictHeader();
         std::unordered_map<ESM::RefId, uint64_t> mCellUse;
         uint64_t mCellUseClock = 0;
 #ifdef OPENMW3DS_DEBUG

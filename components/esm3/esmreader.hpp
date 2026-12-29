@@ -125,6 +125,22 @@ namespace ESM
         // Used only when loading saves to adjust FormIds if load order was changes.
         void setContentFileMapping(const std::map<int, int>* mapping) { mContentFileMapping = mapping; }
 
+#ifdef OPENMW_PLATFORM_3DS
+        // Whether the content files have the same indices as when the save was written: its records can then be read
+        // without the mapping.
+        bool isContentFileMappingIdentity() const
+        {
+            if (mContentFileMapping == nullptr)
+                return true;
+            if (mContentFileMapping->size() != mHeader.mMaster.size())
+                return false; // a content file is gone
+            for (const auto& [from, to] : *mContentFileMapping)
+                if (from != to)
+                    return false;
+            return true;
+        }
+#endif
+
         // Returns false if content file not found.
         bool applyContentFileMapping(FormId& id);
 

@@ -60,6 +60,21 @@ namespace Resource
             EXPECT_THAT(cache.getRefFromObjectCacheOrNone(42), Optional(nullptr));
         }
 
+        TEST(ResourceGenericObjectCacheTest, removeUnreferencedShouldKeepOnlyValuesHeldElsewhere)
+        {
+            ObjectCache cache;
+            const osg::ref_ptr<osg::Object> held(new Object);
+            cache.addEntryToObjectCache(1, held, 1000);
+            cache.addEntryToObjectCache(2, osg::ref_ptr<osg::Object>(new Object), 1000);
+            cache.addEntryToObjectCache(3, nullptr, 1000);
+
+            cache.removeUnreferenced();
+
+            EXPECT_THAT(cache.getRefFromObjectCacheOrNone(1), Optional(held));
+            EXPECT_EQ(cache.getRefFromObjectCacheOrNone(2), std::nullopt);
+            EXPECT_THAT(cache.getRefFromObjectCacheOrNone(3), Optional(nullptr));
+        }
+
         TEST(ResourceGenericObjectCacheTest, updateShouldKeepSharedPtrValuesHeldElsewhere)
         {
             SharedCache cache;
