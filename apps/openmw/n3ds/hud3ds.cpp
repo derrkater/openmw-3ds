@@ -13,6 +13,7 @@
 
 #include <MyGUI_Button.h>
 #include <MyGUI_EditBox.h>
+#include <MyGUI_FontManager.h>
 #include <MyGUI_Gui.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_ProgressBar.h>
@@ -26,15 +27,19 @@
 #include <MyGUI_Window.h>
 
 
+#include <components/esm3/loaddial.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadspel.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/misc/strings/algorithm.hpp>
+#include <components/misc/utf8stream.hpp>
 #include <components/render3ds/render3ds.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/journal.hpp"
 #include "../mwbase/statemanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
@@ -871,6 +876,260 @@ namespace omw3ds
                 sItems->tick();
         }
 
+        // ------------------------------------------------------------------ followed quest (HUD)
+
+        // The unfinished quest whose journal was updated last, or the one the player chose by touching the line: that
+        // one stays until it finishes or the player goes back to the latest. Not saved: loading a game goes back to
+        // the latest one. Everything here runs when the journal or the choice changes, never each frame.
+        struct FollowedQuest
+        {
+            const MWGui::HUD* mBoundTo = nullptr;
+            MyGUI::Button* mButton = nullptr;
+            MyGUI::TextBox* mText = nullptr;
+            MyGUI::Button* mLatest = nullptr;
+            ESM::RefId mChosen; // empty: the latest one
+            bool mEnabled = false;
+            bool mDirty = true;
+        };
+
+        FollowedQuest sQuest;
+
+        struct UnfinishedQuest
+        {
+            const MWDialogue::Quest* mQuest;
+            std::string_view mName; // empty with Morrowind.esm alone (Tribunal added the names)
+            const MWDialogue::StampedJournalEntry* mEntry; // the latest one
+        };
+
+        bool isQuestOver(const MWDialogue::Quest& quest, std::string_view name,
+            const std::vector<std::string_view>& finishedNames)
+        {
+            // As the journal does: several quests may share a name, and finish together.
+            if (!name.empty())
+                return std::any_of(finishedNames.begin(), finishedNames.end(),
+                    [&](std::string_view finished) { return Misc::StringUtils::ciEqual(finished, name); });
+            if (quest.isFinished())
+                return true;
+            // Morrowind.esm alone doesn't say which entries finish a quest either (Tribunal added that too). A quest
+            // at its highest index has nothing left to tell; that also leaves out the notes of a single entry.
+            const ESM::Dialogue* dialogue
+                = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(quest.getTopic());
+            if (dialogue == nullptr)
+                return true;
+            int last = 0;
+            for (const ESM::DialInfo& info : dialogue->mInfo)
+            {
+                if (info.mQuestStatus == ESM::DialInfo::QS_Finished)
+                    return false; // this one says when it finishes, and it hasn't
+                if (info.mQuestStatus != ESM::DialInfo::QS_Name)
+                    last = std::max(last, static_cast<int>(info.mData.mJournalIndex));
+            }
+            return quest.getIndex() >= last;
+        }
+
+        // The latest updated first.
+        std::vector<UnfinishedQuest> unfinishedQuests()
+        {
+            const MWBase::Journal& journal = *MWBase::Environment::get().getJournal();
+            const auto& quests = journal.getQuests();
+            std::vector<std::string_view> finishedNames;
+            for (const auto& [id, quest] : quests)
+                if (quest.isFinished())
+                    if (const std::string_view name = quest.getName(); !name.empty())
+                        finishedNames.push_back(name);
+
+            std::vector<const MWDialogue::Quest*> seen;
+            seen.reserve(quests.size());
+            std::vector<UnfinishedQuest> result;
+            const auto& entries = journal.getEntries();
+            for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry)
+            {
+                const auto found = quests.find(entry->mTopic);
+                if (found == quests.end())
+                    continue;
+                const MWDialogue::Quest& quest = found->second;
+                if (std::find(seen.begin(), seen.end(), &quest) != seen.end())
+                    continue;
+                seen.push_back(&quest);
+                const std::string_view name = quest.getName();
+                const bool listed = !name.empty()
+                    && std::any_of(result.begin(), result.end(), [&](const UnfinishedQuest& other) {
+                           return Misc::StringUtils::ciEqual(other.mName, name);
+                       });
+                if (!listed && !isQuestOver(quest, name, finishedNames))
+                    result.push_back({ &quest, name, &*entry });
+            }
+            return result;
+        }
+
+        // Where the chosen quest is in the list, or its size.
+        size_t findChosenQuest(const std::vector<UnfinishedQuest>& quests)
+        {
+            if (sQuest.mChosen.empty())
+                return quests.size();
+            const auto& all = MWBase::Environment::get().getJournal()->getQuests();
+            const auto chosen = all.find(sQuest.mChosen);
+            const std::string_view name = chosen != all.end() ? chosen->second.getName() : std::string_view();
+            for (size_t i = 0; i < quests.size(); ++i)
+                if (quests[i].mQuest->getTopic() == sQuest.mChosen
+                    || (!name.empty() && Misc::StringUtils::ciEqual(quests[i].mName, name)))
+                    return i;
+            return quests.size();
+        }
+
+        // On one line, without the marks of the topics' links (@topic#, 0x7F) nor what MyGUI would take for a colour
+        // (#). All ASCII, so UTF-8 characters stay whole.
+        std::string plainText(std::string_view text)
+        {
+            std::string result;
+            result.reserve(text.size());
+            for (const char c : text)
+            {
+                if (c == '@' || c == '#' || c == '\x7F' || c == '\0')
+                    continue;
+                if (c == ' ' || c == '\n' || c == '\r' || c == '\t')
+                {
+                    if (!result.empty() && result.back() != ' ')
+                        result += ' ';
+                }
+                else
+                    result += c;
+            }
+            if (!result.empty() && result.back() == ' ')
+                result.pop_back();
+            return result;
+        }
+
+        // Takes from `text` what fits on a line: whole words, or for the last line all that fits and an ellipsis.
+        std::string takeLine(std::string_view& text, const MyGUI::IFont& font, int maxWidth, bool last)
+        {
+            constexpr Utf8Stream::UnicodeChar ellipsis = 0x2026;
+            const auto width = [&](Utf8Stream::UnicodeChar c) {
+                const MyGUI::GlyphInfo* glyph = font.getGlyphInfo(static_cast<MyGUI::Char>(c));
+                return glyph != nullptr ? glyph->bearingX + glyph->advance : 0.f;
+            };
+            const float ellipsisWidth = last ? width(ellipsis) : 0.f;
+            Utf8Stream stream(text);
+            const Utf8Stream::Point begin = stream.current();
+            float lineWidth = 0.f;
+            size_t cut = 0; // before the last character that fits with the ellipsis, or the last space
+            while (!stream.eof())
+            {
+                const size_t position = static_cast<size_t>(stream.current() - begin);
+                const Utf8Stream::UnicodeChar c = stream.peek();
+                if (last ? lineWidth + ellipsisWidth <= maxWidth : c == ' ')
+                    cut = position;
+                lineWidth += width(c);
+                if (lineWidth > maxWidth)
+                {
+                    if (cut == 0 && !last)
+                        cut = position; // a word longer than the line
+                    std::string line(text.substr(0, cut));
+                    text.remove_prefix(cut);
+                    if (!text.empty() && text.front() == ' ')
+                        text.remove_prefix(1);
+                    if (last)
+                    {
+                        while (!line.empty() && line.back() == ' ')
+                            line.pop_back();
+                        line += "\xE2\x80\xA6";
+                    }
+                    return line;
+                }
+                stream.consume();
+            }
+            std::string line(text);
+            text = {};
+            return line;
+        }
+
+        // A touch: the next unfinished quest, from the latest updated to the oldest and round again.
+        void onFollowedQuestClicked(MyGUI::Widget*)
+        {
+            const std::vector<UnfinishedQuest> quests = unfinishedQuests();
+            if (quests.empty())
+                return;
+            const size_t chosen = findChosenQuest(quests);
+            const size_t shown = chosen < quests.size() ? chosen : 0;
+            sQuest.mChosen = quests[(shown + 1) % quests.size()].mQuest->getTopic();
+            sQuest.mDirty = true;
+        }
+
+        void onLatestQuestClicked(MyGUI::Widget*)
+        {
+            sQuest.mChosen = ESM::RefId();
+            sQuest.mDirty = true;
+        }
+
+        void bindFollowedQuest(MWGui::HUD& hud)
+        {
+            hud.getWidget(sQuest.mButton, "FollowedQuest3DS");
+            hud.getWidget(sQuest.mText, "FollowedQuestText3DS");
+            hud.getWidget(sQuest.mLatest, "LatestQuest3DS");
+            sQuest.mButton->eventMouseButtonClick += MyGUI::newDelegate(&onFollowedQuestClicked);
+            sQuest.mLatest->eventMouseButtonClick += MyGUI::newDelegate(&onLatestQuestClicked);
+            sQuest.mBoundTo = &hud;
+            sQuest.mDirty = true;
+        }
+
+        void updateFollowedQuest(MWGui::HUD& hud)
+        {
+            if (&hud != sQuest.mBoundTo)
+                bindFollowedQuest(hud);
+            const bool enabled = Settings::hud().mFollowedQuest3DS;
+            if (enabled != sQuest.mEnabled)
+            {
+                sQuest.mEnabled = enabled;
+                sQuest.mDirty = true;
+            }
+            if (!sQuest.mDirty)
+                return;
+            sQuest.mDirty = false;
+
+            std::vector<UnfinishedQuest> quests;
+            if (enabled)
+                quests = unfinishedQuests();
+            const MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(sQuest.mText->getFontName());
+            const bool show = !quests.empty() && font != nullptr;
+            size_t index = 0;
+            if (enabled)
+            {
+                index = findChosenQuest(quests);
+                if (index == quests.size()) // none chosen, or it finished
+                {
+                    sQuest.mChosen = ESM::RefId();
+                    index = 0;
+                }
+            }
+            const bool chosen = show && !sQuest.mChosen.empty();
+            if (sQuest.mLatest->getVisible() != chosen)
+                sQuest.mLatest->setVisible(chosen);
+            if (show)
+            {
+                const int right = chosen ? sQuest.mLatest->getLeft() - 4 : sQuest.mLatest->getRight();
+                const int width = right - sQuest.mButton->getLeft();
+                if (sQuest.mButton->getWidth() != width)
+                {
+                    sQuest.mButton->setSize(width, sQuest.mButton->getHeight());
+                    sQuest.mText->setSize(width, sQuest.mText->getHeight());
+                }
+                const UnfinishedQuest& quest = quests[index];
+                const std::string name = plainText(quest.mName);
+                const std::string entry = plainText(quest.mEntry->getText());
+                std::string_view rest = name.empty() ? entry : name;
+                std::string caption = takeLine(rest, *font, width, !name.empty());
+                if (!name.empty())
+                    rest = entry;
+                if (!rest.empty())
+                    caption += '\n' + takeLine(rest, *font, width, true);
+                const MyGUI::UString text(caption);
+                if (sQuest.mText->getCaption() != text)
+                    sQuest.mText->setCaption(text);
+            }
+            if (sQuest.mButton->getVisible() != show)
+                sQuest.mButton->setVisible(show);
+        }
+
         // ------------------------------------------------------------------ HUD panel
 
         // What the 3DS HUD panel adds to OpenMW's HUD: the values on the health, magicka and fatigue bars, and the
@@ -1017,6 +1276,8 @@ namespace omw3ds
             for (const auto& [box, position] : sPanel.mBoxes)
                 if (box->getPosition() != position)
                     box->setPosition(position);
+
+            updateFollowedQuest(*Hud3DS::hud());
         }
     }
 
@@ -1072,5 +1333,12 @@ namespace omw3ds
             return false;
         sTab = sTab == Tab::Items ? Tab::None : Tab::Items;
         return true;
+    }
+
+    void onJournalChanged3DS(bool cleared)
+    {
+        sQuest.mDirty = true;
+        if (cleared)
+            sQuest.mChosen = ESM::RefId();
     }
 }

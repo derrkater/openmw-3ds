@@ -26,6 +26,8 @@ namespace Settings
         SettingValue<bool> mTopBars3DS{ mIndex, "HUD", "top bars" };
         // The Inventory tab's order (its Sort button): MWGui::SortFilterItemModel::SortOrder.
         SettingValue<int> mItemsOrder3DS{ mIndex, "HUD", "items order", makeEnumSanitizerInt({ 0, 1, 2 }) };
+        // The followed quest's latest journal entry on the bottom screen's HUD (Options > Visuals).
+        SettingValue<bool> mFollowedQuest3DS{ mIndex, "HUD", "followed quest" };
 #endif
     };
 }

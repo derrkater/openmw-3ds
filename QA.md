@@ -99,6 +99,9 @@ on the Magic tab, then Delete. In class creation, which is on the top screen, th
 
 On the Inventory tab, with no item selected, Sort changes the order: by type, by weight or by value.
 
+The touch screen shows the latest journal entry of the quest you're following: the last one updated, or touch it to step
+through your unfinished quests. Latest goes back to the last one updated. Options > Visuals turns it off.
+
 </details>
 
 <details>

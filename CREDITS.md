@@ -52,6 +52,7 @@ To the OpenMW team, for the engine this port stands on, and to the 3DS homebrew 
 everything it documented about the hardware.
 
 To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for scrolling the dialogue topics to the selected one.
+To [OpenMW-DS](https://github.com/Josh-Daniels/OpenMW-DS), for the idea of a followed quest on the second screen.
 
 ---
 

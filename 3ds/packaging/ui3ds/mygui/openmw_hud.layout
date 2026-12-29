@@ -8,8 +8,8 @@
   Top screen: only the crosshair, the cell name when it changes, and the breath bar (underwater).
   Bottom screen: the tab bar (openmw_3ds_tabs.layout) on the top 22 rows, then, in Morrowind's dialog frame, the
   health/magicka/fatigue bars with their values, the minimap, the weapon and spell boxes with their names, the sneak
-  box, active effects and the quick keys (n3ds/hud3ds.cpp). The tabs' pages cover this panel. The crosshair's tooltip
-  is a small label under the crosshair (mwgui/tooltips.cpp).
+  box, active effects, the followed quest and the quick keys (n3ds/hud3ds.cpp). The tabs' pages cover this panel. The
+  crosshair's tooltip is a small label under the crosshair (mwgui/tooltips.cpp).
 -->
 <MyGUI type="Layout">
     <Widget type="Widget" layer="HUD" position="0 0 400 480" name="_Main" align="Stretch">
@@ -171,7 +171,26 @@
             </Widget>
 
             <!-- Active spell effects: right-aligned (mwgui/hud.cpp grows it to the left) -->
-            <Widget type="Widget" skin="HUD_Box_Transparent" position="288 128 20 20" align="Left Top" name="EffectBox">
+            <Widget type="Widget" skin="HUD_Box_Transparent" position="288 122 20 20" align="Left Top" name="EffectBox">
+            </Widget>
+
+            <!-- The followed quest (n3ds/hud3ds.cpp): two lines of its latest journal entry, or its name and one line.
+                 Touch it for the next unfinished quest; the button, shown once one was chosen, goes back to the
+                 latest. The text gives up the button's width then. -->
+            <Widget type="Button" skin="" position="44 144 264 28" align="Left Top" name="FollowedQuest3DS">
+                <Property key="Visible" value="false"/>
+                <Property key="NeedKey" value="false"/>
+                <Widget type="TextBox" skin="SandText" position="0 0 264 28" align="Left Top" name="FollowedQuestText3DS">
+                    <Property key="FontName" value="HintFont"/>
+                    <Property key="TextAlign" value="Left VCenter"/>
+                    <Property key="NeedMouse" value="false"/>
+                </Widget>
+            </Widget>
+            <Widget type="Button" skin="MW_Button" position="248 146 60 24" align="Left Top" name="LatestQuest3DS">
+                <Property key="Visible" value="false"/>
+                <Property key="NeedKey" value="false"/>
+                <Property key="FontName" value="HintFont"/>
+                <Property key="Caption" value="#{OMW3DS:LatestQuest}"/>
             </Widget>
 
             <!-- OpenMW's weapon / spell name for a few seconds after a change: the names are always shown here -->
