@@ -42,6 +42,11 @@ namespace SceneUtil
     class WorkQueue;
 }
 
+namespace Gui
+{
+    class EditBox;
+}
+
 namespace MWGui
 {
     class MarkerWidget;
@@ -332,6 +337,18 @@ namespace MWGui
 
         EditNoteDialog mEditNoteDialog;
         ESM::CustomMarker mEditingMarker;
+
+#ifdef OPENMW_PLATFORM_3DS
+        // A stylus doesn't hover: touching a door's or a place's marker (or the map close to it) shows its name, until
+        // the next touch.
+        void touchPlace3DS(const MyGUI::IntPoint& touched);
+        void showPlaceName3DS(MyGUI::Widget* marker); ///< nullptr hides it
+        void positionPlaceName3DS();
+
+        MyGUI::Widget* mPlaceName3DS = nullptr;
+        Gui::EditBox* mPlaceNameText3DS = nullptr;
+        MyGUI::Widget* mNamedMarker3DS = nullptr;
+#endif
 
         void onPinToggled() override;
         void onTitleDoubleClicked() override;
