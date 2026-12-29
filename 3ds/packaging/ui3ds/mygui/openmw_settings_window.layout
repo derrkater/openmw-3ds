@@ -75,6 +75,17 @@
                         <Property key="Caption" value="#{OMW3DS:SmallDetails}"/>
                     </Widget>
                 </Widget>
+                <!-- The followed quest on the bottom screen's HUD (3DS setting [HUD] followed quest) -->
+                <Widget type="HBox" position="4 32 280 26">
+                    <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
+                        <UserString key="SettingCategory" value="HUD"/>
+                        <UserString key="SettingName" value="followed quest"/>
+                        <UserString key="SettingType" value="CheckButton"/>
+                    </Widget>
+                    <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 95 16" align="Left Top">
+                        <Property key="Caption" value="#{OMW3DS:FollowedQuest}"/>
+                    </Widget>
+                </Widget>
             </Widget>
             <Widget type="TabItem">
                 <Property key="Caption" value="#{OMWEngine:Audio}"/>
