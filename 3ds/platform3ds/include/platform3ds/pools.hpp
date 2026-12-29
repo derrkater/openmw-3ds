@@ -48,4 +48,11 @@ namespace p3ds::pools
 
     // Linear memory the large pool leaves to the GPU when it grows (it never shrinks below what it took).
     constexpr size_t kGpuFloor = 8u * 1024u * 1024u;
+    // The same once every pool is full and the allocation would fail, which ends the game: textures at half size
+    // (render3ds/texturepack.cpp) are better than that.
+    constexpr size_t kGpuFloorEmergency = 4u * 1024u * 1024u;
+
+    // How many times the large pool grew under kGpuFloor: when it changes, memory should be freed soon
+    // (n3ds/memrelief.cpp).
+    uint32_t emergencyGrowths();
 }

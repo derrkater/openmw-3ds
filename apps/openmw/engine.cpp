@@ -93,6 +93,7 @@
 #include <platform3ds/crash.hpp>
 #include <platform3ds/memprobe.hpp>
 #include "n3ds/frame3ds.hpp"
+#include "n3ds/memrelief.hpp"
 #define OMW3DS_MEMSTAGE(label) p3ds::memprobe::stage(label)
 #define OMW3DS_PHASE(label) p3ds::perf::Phase omw3dsPhase(label)
 #else
@@ -509,6 +510,9 @@ OMW::Engine::~Engine()
 
     mScriptContext = nullptr;
 
+#ifdef OPENMW_PLATFORM_3DS
+    omw3ds::memrelief::setUnrefQueue(nullptr);
+#endif
     mUnrefQueue = nullptr;
     mWorkQueue = nullptr;
 
@@ -846,6 +850,9 @@ void OMW::Engine::prepareEngine()
 
     mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
     mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
+#ifdef OPENMW_PLATFORM_3DS
+    omw3ds::memrelief::setUnrefQueue(mUnrefQueue.get());
+#endif
 
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(mWorkQueue,
         new SceneUtil::WriteScreenshotToFileOperation(mCfgMgr.getScreenshotPath(),

@@ -37,13 +37,20 @@
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm/util.hpp>
+#include <components/esm3/loadacti.hpp>
 #include <components/esm3/loadbook.hpp>
 #include <components/esm3/loadcont.hpp>
 #include <components/esm3/loaddial.hpp>
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadregn.hpp>
+#include <components/esm3/loadstat.hpp>
+#include <components/misc/resourcehelpers.hpp>
 #include <components/render3ds/render3ds.hpp>
+#include <components/resource/resourcesystem.hpp>
+#include <components/resource/scenemanager.hpp>
+
+#include <osg/ComputeBoundsVisitor>
 
 #include <3ds.h>
 
@@ -274,6 +281,55 @@ namespace omw3ds::debug
             MWBase::Environment::get().getLuaManager()->objectActivated(nearest, player);
         }
 
+        // autorun "bounds:F": from frame F, a few objects per frame, writes the horizontal extents (model units,
+        // around the origin) of every static, activator, door and container that reaches further than kLargeObject
+        // from its origin, as rows of n3ds/largeobjects.inc (hydration.cpp). Then quits.
+        void writeLargeObjects()
+        {
+            constexpr float kLargeObject = 512.f;
+            constexpr std::size_t kPerFrame = 16; // the hang watchdog wants a frame now and then
+            static std::vector<std::pair<ESM::RefId, VFS::Path::Normalized>> objects;
+            static std::size_t next = 0;
+            static std::FILE* f = nullptr;
+            if (objects.empty())
+            {
+                f = std::fopen("sdmc:/" OPENMW3DS_SD_DIR "/largeobjects.inc", "w");
+                const auto add = [&](const auto& store) {
+                    for (const auto& record : store)
+                        if (!record.mModel.empty())
+                            objects.emplace_back(
+                                record.mId, Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()));
+                };
+                const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+                add(store.get<ESM::Static>());
+                add(store.get<ESM::Activator>());
+                add(store.get<ESM::Door>());
+                add(store.get<ESM::Container>());
+            }
+            if (f == nullptr)
+                return;
+            Resource::ResourceSystem& resources = *MWBase::Environment::get().getResourceSystem();
+            for (const std::size_t end = std::min(next + kPerFrame, objects.size()); next < end; ++next)
+            {
+                const auto& [id, model] = objects[next];
+                const osg::ref_ptr<const osg::Node> node = resources.getSceneManager()->getTemplate(model, false);
+                osg::ComputeBoundsVisitor visitor;
+                const_cast<osg::Node&>(*node).accept(visitor);
+                const osg::BoundingBox& box = visitor.getBoundingBox();
+                if (box.valid() && std::max({ -box.xMin(), -box.yMin(), box.xMax(), box.yMax() }) > kLargeObject)
+                    std::fprintf(f, "{ \"%s\", %.0f, %.0f, %.0f, %.0f },\n", id.toString().c_str(),
+                        double(box.xMin()), double(box.yMin()), double(box.xMax()), double(box.yMax()));
+            }
+            resources.clearUnusedCache();
+            if (next == objects.size())
+            {
+                std::fclose(f);
+                f = nullptr;
+                P3DS_LOGI("autorun: bounds of %zu objects written", next);
+                MWBase::Environment::get().getStateManager()->requestQuit();
+            }
+        }
+
         // Automated runs, sdmc:/openmw/autorun.txt: "quit:N" quits after N game frames (tests shutdown),
         // "shot:N,M,..." saves the top screen at those frames (sdmc:/openmw/shot_top_N.bmp).
         struct Autorun
@@ -289,6 +345,7 @@ namespace omw3ds::debug
             std::vector<unsigned> mLoads; // "load:F": the quick load at frame F
             std::vector<std::pair<unsigned, std::string>> mGuiModes; // "gui:F,<mode>": open a window at frame F
             unsigned mLuaProfileAt = 0; // "luaprof:F": write the Lua profiler table (needs "lua profiler = true")
+            unsigned mBoundsAt = 0; // "bounds:F": writeLargeObjects from frame F
             unsigned mPosAt = 0; // "pos:F,X,Y,Z": put the player at X Y Z (same worldspace) at frame F
             osg::Vec3f mPos;
             // "weather:F,N": at frame F, the player's region changes to weather N (0 clear, 1 cloudy, 2 foggy,
@@ -344,6 +401,8 @@ namespace omw3ds::debug
                     parseScriptedInput(buf, result.mInputs);
                     if (const char* q = std::strstr(buf, "luaprof:"))
                         result.mLuaProfileAt = unsigned(std::strtoul(q + 8, nullptr, 10));
+                    if (const char* q = std::strstr(buf, "bounds:"))
+                        result.mBoundsAt = unsigned(std::strtoul(q + 7, nullptr, 10));
                     if (const char* q = std::strstr(buf, "weather:"))
                     {
                         char* end = nullptr;
@@ -583,6 +642,8 @@ namespace omw3ds::debug
             P3DS_LOGI("autorun: quitting after %u frames", autorun.mQuitAt);
             MWBase::Environment::get().getStateManager()->requestQuit();
         }
+        if (autorun.mBoundsAt != 0 && frame >= autorun.mBoundsAt)
+            writeLargeObjects();
         if (autorun.mLuaProfileAt != 0 && frame == autorun.mLuaProfileAt)
         {
             const std::string table = MWBase::Environment::get().getLuaManager()->formatResourceUsageStats();

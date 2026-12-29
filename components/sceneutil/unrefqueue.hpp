@@ -20,6 +20,10 @@ namespace SceneUtil
         /// thus unreferencing them. Call from the main thread.
         void flush(SceneUtil::WorkQueue& workQueue);
 
+        /// Unreferences the objects now, on this thread, for when their memory is needed before the next flush could
+        /// free it. Call from the main thread.
+        void clear() { mObjects.clear(); }
+
         std::size_t getSize() const { return mObjects.size(); }
 
     private:
