@@ -40,7 +40,7 @@ namespace omw3ds
         // 32 samples, then the samples. About 100 a second, so a few per frame.
         constexpr unsigned kGyroIndex = 86 + 4;
         constexpr unsigned kGyroSamples = 86 + 8;
-        constexpr unsigned kSampleCount = 32;
+        constexpr u32 kSampleCount = 32;
 
         constexpr double kTicksPerSecond = SYSCLOCK_ARM11;
         constexpr double kRetrySeconds = 1.0; // after a failed start
@@ -165,7 +165,7 @@ namespace omw3ds
 
         // Every sample since the last frame, not only the newest (hidGyroRead): at 20 frames per second that one
         // alone misses most of a quick movement.
-        const u32 newest = std::min<u32>(hidSharedMem[kGyroIndex], kSampleCount - 1);
+        const u32 newest = std::min(u32(hidSharedMem[kGyroIndex]), kSampleCount - 1);
         const float seconds = sReadTick == 0 ? 0.f : float(double(now - sReadTick) / kTicksPerSecond);
         const u32 count = (newest + kSampleCount - sLastSample) % kSampleCount;
         const u32 first = sLastSample + 1;
