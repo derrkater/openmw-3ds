@@ -194,6 +194,9 @@ namespace MWGui
             mControllerButtons.mB = "#{Interface:Cancel}";
             mControllerButtons.mX = "#{Interface:Offer}";
             mControllerButtons.mR3 = "#{Interface:Info}";
+#ifdef OPENMW_PLATFORM_3DS
+            mControllerButtons.mY = "#{Interface:Info}"; // no stick clicks on the 3DS (ItemView)
+#endif
             mControllerButtons.mL2 = "#{Interface:Inventory}";
         }
     }
@@ -743,6 +746,10 @@ namespace MWGui
                 onFilterChanged(mFilterAll);
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         }
+#ifdef OPENMW_PLATFORM_3DS
+        else if (arg.button == SDL_CONTROLLER_BUTTON_Y)
+            mItemView->onControllerButton(arg.button);
+#endif
         else if (arg.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK || arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP
             || arg.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN || arg.button == SDL_CONTROLLER_BUTTON_DPAD_LEFT
             || arg.button == SDL_CONTROLLER_BUTTON_DPAD_RIGHT)

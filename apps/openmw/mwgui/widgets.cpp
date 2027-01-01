@@ -475,6 +475,28 @@ namespace MWGui::Widgets
 
         mTextWidget->setCaptionWithReplacing(spellLine);
         mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
+#ifdef OPENMW_PLATFORM_3DS
+        if (sFitBottomScreen3DS && mRequestedWidth > 300)
+        {
+            // A second line, from the last space the first one has room for.
+            const std::string line = mTextWidget->getCaption().asUTF8(); // (MyGUI::UString::rfind starts at 0)
+            for (size_t space = line.rfind(' '); space != std::string::npos && space > 0;
+                 space = line.rfind(' ', space - 1))
+            {
+                mTextWidget->setCaption(line.substr(0, space));
+                if (mTextWidget->getTextSize().width + sIconOffset > 300)
+                    continue;
+                const int oneLine = mTextWidget->getTextSize().height;
+                mTextWidget->setCaption(line.substr(0, space) + "\n" + line.substr(space + 1));
+                const int added = mTextWidget->getTextSize().height - oneLine;
+                const MyGUI::IntCoord text = mTextWidget->getCoord();
+                setSize(getWidth(), getHeight() + added);
+                mTextWidget->setCoord(text.left, text.top, mTextWidget->getWidth(), text.height + added);
+                break;
+            }
+            mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
+        }
+#endif
 
         mImageWidget->setImageTexture(Misc::ResourceHelpers::correctIconPath(
             magicEffect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));

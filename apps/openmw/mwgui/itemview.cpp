@@ -221,6 +221,9 @@ namespace MWGui
                 }
                 break;
             case SDL_CONTROLLER_BUTTON_RIGHTSTICK:
+#ifdef OPENMW_PLATFORM_3DS
+            case SDL_CONTROLLER_BUTTON_Y: // no stick clicks on the 3DS
+#endif
                 // Toggle info tooltip
                 winMgr->setControllerTooltipEnabled(!winMgr->getControllerTooltipEnabled());
                 updateControllerFocus(-1, mControllerFocus);

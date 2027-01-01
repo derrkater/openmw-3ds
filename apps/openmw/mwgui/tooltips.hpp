@@ -100,6 +100,12 @@ namespace MWGui
         static void createClassToolTip(MyGUI::Widget* widget, const ESM::Class& playerClass);
         static void createMagicEffectToolTip(MyGUI::Widget* widget, ESM::RefId effectId);
 
+#ifdef OPENMW_PLATFORM_3DS
+        MyGUI::IntSize fillItemInfo3DS(MyGUI::Widget* box, const MWWorld::Ptr& item, int count);
+        ///< The item's tooltip built once in box (its old content destroyed), for the touch screen: nothing hovers
+        ///< there. @return the size it needs
+#endif
+
         bool checkOwned();
         /// Returns True if taking mFocusObject would be crime
 
