@@ -62,6 +62,9 @@ namespace ESM
 
         void clear();
 
+        /// Closes the readers not in use, with their buffers. They open again on the next get().
+        void closeFreeReaders();
+
     private:
         const std::size_t mCapacity;
         std::map<std::size_t, std::list<Item>::iterator> mIndex;
@@ -70,6 +73,8 @@ namespace ESM
         std::list<Item> mClosedItems;
 
         inline void closeExtraReaders();
+
+        void closeFirstFreeReader();
 
         inline void releaseItem(std::list<Item>::iterator it) noexcept;
     };

@@ -269,6 +269,10 @@ namespace MWWorld
         }
 #endif
         OMW3DS_STAGE("loadData: validate + ref count");
+#ifdef OPENMW_PLATFORM_3DS
+        // Reading a whole content file leaves it ~2 MB of buffers. Cells read a little at a time from here on.
+        mReaders.closeFreeReaders();
+#endif
         mStore.movePlayerRecord();
 
         mSwimHeightScale = mStore.get<ESM::GameSetting>().find("fSwimHeightScale")->mValue.getFloat();
