@@ -50,6 +50,7 @@
 
 #ifdef OPENMW_PLATFORM_3DS
 #include "../n3ds/memrelief.hpp"
+#include "../n3ds/savebuffer.hpp"
 #endif
 
 void MWState::StateManager::cleanup(bool force)
@@ -273,7 +274,12 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         // Write to a memory stream first. If there is an exception during the save process, we don't want to trash the
         // existing save file we are overwriting.
+#ifdef OPENMW_PLATFORM_3DS
+        omw3ds::SaveBuffer buffer;
+        std::ostream stream(&buffer);
+#else
         std::stringstream stream;
+#endif
 
         ESM::ESMWriter writer;
 
@@ -336,7 +342,11 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         // All good, write to file
         std::ofstream filestream(slot->mPath, std::ios::binary);
+#ifdef OPENMW_PLATFORM_3DS
+        buffer.writeTo(filestream);
+#else
         filestream << stream.rdbuf();
+#endif
 
         if (filestream.fail())
             throw std::runtime_error("Write operation failed (file stream): " + std::generic_category().message(errno));
