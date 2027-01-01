@@ -85,7 +85,7 @@ fn main() -> ExitCode {
             };
             let cook = CookOptions {
                 data_files: morrowind.join("Data Files"),
-                archives: prepare::ARCHIVES.iter().map(|s| s.to_string()).collect(),
+                archives: prepare::game_files(&morrowind).archives,
                 engine_vfs: port.join("openmw").join("resources").join("vfs"),
                 port_interface: port.join("openmw").join("ui3ds"),
                 out: out.clone(),

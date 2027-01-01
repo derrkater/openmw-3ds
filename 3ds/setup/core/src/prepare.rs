@@ -18,11 +18,13 @@ use crate::fallbacks::read_fallbacks;
 use crate::log::Log;
 use crate::{fail, io_error, Error, Result};
 
-/// The content the port loads: Morrowind alone (the expansions come with 0.3.0).
-pub const CONTENT: &[&str] = &["Morrowind.esm"];
-pub const ARCHIVES: &[&str] = &["Morrowind.bsa"];
-/// The expansions, found but not loaded yet.
-pub const EXPANSIONS: &[&str] = &["Tribunal.esm", "Bloodmoon.esm"];
+/// What every install needs.
+const REQUIRED: &[&str] = &["Morrowind.esm", "Morrowind.bsa"];
+/// The expansions, in load order: each is a .esm and a .bsa, loaded when both are there.
+const EXPANSIONS: &[&str] = &["Tribunal", "Bloodmoon"];
+/// Every game file an install may hold.
+pub const GAME_FILES: &[&str] =
+    &["Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "Morrowind.bsa", "Tribunal.bsa", "Bloodmoon.bsa"];
 /// Folders the game would create on first use: creating a folder takes ~1.5 s on the console's SD card.
 const EMPTY_FOLDERS: &[&str] = &["cache", "saves", "screenshots", "logs"];
 const SOUND_FOLDERS: &[&str] = &["Sound", "Music"];
@@ -77,7 +79,7 @@ pub fn check_morrowind(morrowind: &Path) -> Vec<String> {
         problems.push(format!("No \"Data Files\" folder in {}.", morrowind.display()));
         return problems;
     }
-    for file in CONTENT.iter().chain(ARCHIVES) {
+    for file in REQUIRED {
         if !data_files.join(file).is_file() {
             problems.push(format!("{file} is missing from Data Files."));
         }
@@ -121,9 +123,31 @@ pub fn edition(morrowind: &Path) -> Edition {
         language: esm_language(&data_files.join("Morrowind.esm")),
         expansions: EXPANSIONS
             .iter()
-            .filter(|file| data_files.join(file).is_file())
-            .map(|file| file.trim_end_matches(".esm").to_string())
+            .filter(|name| ["esm", "bsa"].iter().all(|ext| data_files.join(format!("{name}.{ext}")).is_file()))
+            .map(|name| name.to_string())
             .collect(),
+    }
+}
+
+/// The game's files an edition loads, each in load order (a later archive's files replace an earlier one's).
+#[derive(Clone, Debug, PartialEq)]
+pub struct GameFiles {
+    pub content: Vec<String>,
+    pub archives: Vec<String>,
+}
+
+impl GameFiles {
+    pub fn all(&self) -> impl Iterator<Item = &String> {
+        self.content.iter().chain(&self.archives)
+    }
+}
+
+pub fn game_files(morrowind: &Path) -> GameFiles {
+    let mut names = vec!["Morrowind".to_string()];
+    names.extend(edition(morrowind).expansions);
+    GameFiles {
+        content: names.iter().map(|name| format!("{name}.esm")).collect(),
+        archives: names.iter().map(|name| format!("{name}.bsa")).collect(),
     }
 }
 
@@ -252,7 +276,7 @@ pub(crate) fn fnv1a64(text: &str) -> u64 {
 pub(crate) fn cook_options(morrowind: &Path, port: &Path, out: PathBuf) -> CookOptions {
     CookOptions {
         data_files: morrowind.join("Data Files"),
-        archives: ARCHIVES.iter().map(|s| s.to_string()).collect(),
+        archives: game_files(morrowind).archives,
         engine_vfs: port.join("openmw").join("resources").join("vfs"),
         port_interface: port.join("openmw").join("ui3ds"),
         out,
@@ -311,6 +335,7 @@ pub fn prepare(
         edition.language.unwrap_or("unknown"),
         if edition.expansions.is_empty() { String::new() } else { format!(", with {}", edition.expansions.join(" and ")) }
     ));
+    let game = game_files(&options.morrowind);
     log.line(&format!("Output: {}", options.output.display()));
     let previous = installed_version(&options.output);
     let mut state = read_state(&options.output);
@@ -346,8 +371,8 @@ pub fn prepare(
         "data=\"/openmw/data\"".to_string(),
         "data=\"/openmw/ui3ds\"".to_string(),
     ];
-    cfg.extend(CONTENT.iter().map(|content| format!("content={content}")));
-    cfg.extend(ARCHIVES.iter().map(|archive| format!("fallback-archive={archive}")));
+    cfg.extend(game.content.iter().map(|content| format!("content={content}")));
+    cfg.extend(game.archives.iter().map(|archive| format!("fallback-archive={archive}")));
     cfg.push("fallback-archive=sound3ds.bsa".to_string());
     let encoding = encoding_for(edition.language.unwrap_or("English"));
     cfg.push(format!("encoding={}", encoding.name()));
@@ -386,7 +411,7 @@ pub fn prepare(
     base += SHARE_SOUND;
 
     // The game's own files, copied as they are.
-    let files: Vec<&str> = CONTENT.iter().chain(ARCHIVES).copied().collect();
+    let files: Vec<&String> = game.all().collect();
     let total: u64 = files.iter().filter_map(|f| data_files.join(f).metadata().ok()).map(|m| m.len()).sum();
     let mut copied_before = 0u64;
     let mut kept = 0;
@@ -448,4 +473,45 @@ pub fn prepare(
     log.line(&format!("Done: {count} files, {} MB, in {seconds:.1} s", size / 1_000_000));
     progress(Progress { step: "Done".to_string(), fraction: 1.0 });
     Ok(Report { skipped, size, files: count, seconds })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn installation(name: &str, files: &[&str]) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("openmw3ds-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("Data Files")).unwrap();
+        for file in files {
+            std::fs::write(folder.join("Data Files").join(file), b"").unwrap();
+        }
+        folder
+    }
+
+    #[test]
+    fn loads_morrowind_alone() {
+        let folder = installation("alone", &["Morrowind.esm", "Morrowind.bsa"]);
+        let game = game_files(&folder);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(game.content, ["Morrowind.esm"]);
+        assert_eq!(game.archives, ["Morrowind.bsa"]);
+    }
+
+    #[test]
+    fn loads_the_expansions_in_order() {
+        let folder = installation("expansions", GAME_FILES);
+        let game = game_files(&folder);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(game.content, ["Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm"]);
+        assert_eq!(game.archives, ["Morrowind.bsa", "Tribunal.bsa", "Bloodmoon.bsa"]);
+    }
+
+    #[test]
+    fn leaves_out_an_expansion_without_its_archive() {
+        let files = ["Morrowind.esm", "Morrowind.bsa", "Tribunal.esm", "Bloodmoon.esm", "Bloodmoon.bsa"];
+        let folder = installation("partial", &files);
+        let game = game_files(&folder);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(game.content, ["Morrowind.esm", "Bloodmoon.esm"]);
+    }
 }

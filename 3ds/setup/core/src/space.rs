@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::bsa;
 use crate::cooker;
-use crate::prepare::{cook_options, folder_size, read_state, sound_fingerprint, ARCHIVES, CONTENT, STATE_FILE};
+use crate::prepare::{cook_options, folder_size, game_files, read_state, sound_fingerprint, GAME_FILES, STATE_FILE};
 
 /// The cooked pack's size per texture, roughly (Morrowind alone: 81.9 MB for 5,239 textures).
 const TEXTURE_BYTES: u64 = 16_000;
@@ -47,7 +47,7 @@ pub fn available_space(folder: &Path) -> Option<u64> {
 /// The size of the port's own files: the port folder without what a preparation adds to it.
 fn port_files_size(port: &Path) -> u64 {
     let openmw = port.join("openmw");
-    let mut made: Vec<_> = CONTENT.iter().chain(ARCHIVES).map(|f| openmw.join("data").join(f)).collect();
+    let mut made: Vec<_> = GAME_FILES.iter().map(|f| openmw.join("data").join(f)).collect();
     made.push(openmw.join("data").join("sound3ds.bsa"));
     made.push(openmw.join("cooked").join("textures.o3tp"));
     made.push(openmw.join(STATE_FILE));
@@ -72,7 +72,7 @@ pub fn plan(morrowind: &Path, output: &Path, port: &Path) -> SpacePlan {
     }
 
     // The game's files.
-    for file in CONTENT.iter().chain(ARCHIVES) {
+    for file in game_files(morrowind).all() {
         let (from, to) = (data_files.join(file), openmw.join("data").join(file));
         let size = file_size(&from);
         install_size += size;

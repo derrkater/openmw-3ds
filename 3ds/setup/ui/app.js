@@ -50,8 +50,7 @@ async function checkMorrowind() {
   } else {
     let text = `The ${info.language} Morrowind is here.`;
     if (info.expansions.length) {
-      const plural = info.expansions.length > 1;
-      text += ` ${list(info.expansions)} ${plural ? "are" : "is"} there too: ${plural ? "they come" : "it comes"} in a later version.`;
+      text += ` ${list(info.expansions)} will be included.`;
     }
     setStatus($("morrowind-status"), text);
   }
