@@ -246,6 +246,9 @@ namespace
             : RemoveVisitor()
             , mHasMagicEffects(false)
         {
+            // A finished effect is hidden by a node mask of 0 (UpdateVfxCallback), and visitors skip hidden nodes:
+            // without this it was never removed, and every spell cast left its effects in memory.
+            setNodeMaskOverride(~0u);
         }
 
         void apply(osg::Node& node) override { traverse(node); }
