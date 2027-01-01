@@ -101,17 +101,26 @@ namespace ESM
     void ReadersCache::closeExtraReaders()
     {
         while (!mFreeItems.empty() && mBusyItems.size() + mFreeItems.size() + 1 > mCapacity)
+            closeFirstFreeReader();
+    }
+
+    void ReadersCache::closeFreeReaders()
+    {
+        while (!mFreeItems.empty())
+            closeFirstFreeReader();
+    }
+
+    void ReadersCache::closeFirstFreeReader()
+    {
+        const auto it = mFreeItems.begin();
+        if (it->mReader.isOpen())
         {
-            const auto it = mFreeItems.begin();
-            if (it->mReader.isOpen())
-            {
-                it->mName = it->mReader.getName();
-                it->mFileSize = it->mReader.getFileSize();
-                it->mReader.close();
-            }
-            mClosedItems.splice(mClosedItems.end(), mFreeItems, it);
-            it->mState = State::Closed;
+            it->mName = it->mReader.getName();
+            it->mFileSize = it->mReader.getFileSize();
+            it->mReader.close();
         }
+        mClosedItems.splice(mClosedItems.end(), mFreeItems, it);
+        it->mState = State::Closed;
     }
 
     void ReadersCache::releaseItem(std::list<Item>::iterator it) noexcept

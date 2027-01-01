@@ -9,6 +9,7 @@
 
 #include "dialoguecondition.hpp"
 #ifdef OPENMW_PLATFORM_3DS
+#include "compactrefid.hpp"
 #include "lazystring.hpp"
 #endif
 #include "variant.hpp"
@@ -65,11 +66,18 @@ namespace ESM
         // visible to the player.
         std::vector<DialogueCondition> mSelects;
 
+#ifdef OPENMW_PLATFORM_3DS
+        using Id = CompactRefId;
+#else
+        using Id = RefId;
+#endif
+
         // Id of this, previous and next INFO items
-        RefId mId, mPrev, mNext;
+        RefId mId;
+        Id mPrev, mNext;
 
         // Various references used in determining when to select this item.
-        RefId mActor, mRace, mClass, mFaction, mPcFaction, mCell;
+        Id mActor, mRace, mClass, mFaction, mPcFaction, mCell;
 
         // Sound and text associated with this item
         std::string mSound;

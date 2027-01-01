@@ -37,8 +37,8 @@ To update, run the new version's setup app. It only prepares what changed.
 
 ## What to expect
 
-Tribunal and Bloodmoon aren't supported yet, and there are no shadows, water reflections or distant land, which the
-3DS can't afford. Loading a new place takes a few seconds. Everything we know about is in
+Tribunal and Bloodmoon work when your Morrowind has them. There are no shadows, water reflections or distant land, which
+the 3DS can't afford. Loading a new place takes a few seconds. Everything we know about is in
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Building

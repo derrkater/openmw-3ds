@@ -9,10 +9,10 @@ What we already know about in 0.2.1. No need to report these.
 * **Meshes or the interface may flash** for a single frame, rarely.
 * **A few windows still look like on PC**, on the top screen with the pointer: repairing, recharging, jail and giving
   items to companions.
-* **The journal's Quests list is empty.** Morrowind alone has no quest names, they come with Tribunal, and OpenMW on
-  PC does the same. Journal entries and topics work.
-* **The followed quest on the touch screen may be one you've finished.** Morrowind alone doesn't mark which entries end a
-  quest, so the port has to guess.
+* **Without Tribunal, the journal's Quests list is empty.** Morrowind alone has no quest names, they come with Tribunal,
+  and OpenMW on PC does the same. Journal entries and topics work.
+* **Without Tribunal, the followed quest on the touch screen may be one you've finished.** Morrowind alone doesn't mark
+  which entries end a quest, so the port has to guess.
 * **Books have more pages** than on PC, so the text can be read on the top screen.
 * **Taking a screenshot can freeze the game** for a few seconds.
 * **The minimap and the full map are experimental** (in the Options' Experimental tab). They may cause short freezes.
@@ -24,6 +24,5 @@ What we already know about in 0.2.1. No need to report these.
 
 ## Not in this version
 
-* Tribunal and Bloodmoon.
 * Pictures in the save list.
 * Shadows, water reflections and distant land, which the 3DS can't afford.

@@ -4,7 +4,6 @@
 
 * Google Forms for bug report
 * UI polishing
-* Tribunal and Bloodmoon
 * Project Atlas and MOP integration
 * Basic mod support
 

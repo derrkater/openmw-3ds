@@ -18,7 +18,8 @@ The setup app checks your copy before it starts.
 <details>
 <summary><b>Do Tribunal and Bloodmoon work?</b></summary>
 
-Not yet. The game runs Morrowind alone for now. They're on the [roadmap](ROADMAP.md).
+Yes. The setup app includes each expansion it finds in your Morrowind folder (its `.esm` and its `.bsa` in `Data Files`).
+Their videos aren't played.
 
 </details>
 

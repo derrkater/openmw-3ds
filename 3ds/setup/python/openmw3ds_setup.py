@@ -32,8 +32,8 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data") if os.path.isdir(os.path.join(HERE, "data")) else os.path.join(HERE, "..", "data")
 
-CONTENT = ["Morrowind.esm"]
-ARCHIVES = ["Morrowind.bsa"]
+REQUIRED = ["Morrowind.esm", "Morrowind.bsa"]
+EXPANSIONS = ["Tribunal", "Bloodmoon"]  # in load order: each is a .esm and a .bsa, loaded when both are there
 EMPTY_FOLDERS = ["cache", "saves", "screenshots", "logs"]
 
 
@@ -48,12 +48,19 @@ def step(text):
     print(f"  {text}", flush=True)
 
 
+def game_files(data_files):
+    """The .esm files and the archives the game loads, each in load order."""
+    names = ["Morrowind"] + [name for name in EXPANSIONS
+                             if all(os.path.isfile(os.path.join(data_files, name + ext)) for ext in (".esm", ".bsa"))]
+    return [name + ".esm" for name in names], [name + ".bsa" for name in names]
+
+
 def check_morrowind(morrowind):
     problems = []
     data_files = os.path.join(morrowind, "Data Files")
     if not os.path.isdir(data_files):
         return [f'No "Data Files" folder in {morrowind}.']
-    for name in CONTENT + ARCHIVES:
+    for name in REQUIRED:
         if not os.path.isfile(os.path.join(data_files, name)):
             problems.append(f"{name} is missing from Data Files.")
     for folder in ("Sound", "Music"):
@@ -155,8 +162,9 @@ def read_fallbacks(ini_path, encoding):
 def write_config(morrowind, openmw, encoding):
     cfg = ['# OpenMW 3DS user configuration (written by the setup script)',
            'data="/openmw/data"', 'data="/openmw/ui3ds"']
-    cfg += [f"content={c}" for c in CONTENT]
-    cfg += [f"fallback-archive={a}" for a in ARCHIVES] + ["fallback-archive=sound3ds.bsa", f"encoding={encoding}",
+    content, archives = game_files(os.path.join(morrowind, "Data Files"))
+    cfg += [f"content={c}" for c in content]
+    cfg += [f"fallback-archive={a}" for a in archives] + ["fallback-archive=sound3ds.bsa", f"encoding={encoding}",
                                                           "# fallback values imported from Morrowind.ini"]
     cfg += read_fallbacks(os.path.join(morrowind, "Morrowind.ini"), encoding)
     with open(os.path.join(openmw, "config", "openmw.cfg"), "w", encoding="utf-8", newline="\n") as f:
@@ -451,7 +459,7 @@ def collect_sources(data_files, engine_vfs, port_interface):
                     sources[name] = (full, 0, os.path.getsize(full))
 
     walk(engine_vfs)
-    for archive in ARCHIVES:
+    for archive in game_files(data_files)[1]:
         for name, src in read_bsa_index(os.path.join(data_files, archive)).items():
             if name.startswith(PREFIXES) and name.endswith(IMAGE_EXTENSIONS):
                 sources[name] = src
@@ -768,7 +776,8 @@ def main():
     write_config(args.morrowind, openmw, ENCODINGS.get(language, "win1252"))
     step("Packing the sounds")
     pack_sounds(data_files, os.path.join(openmw, "data", "sound3ds.bsa"))
-    for name in CONTENT + ARCHIVES:
+    content, archives = game_files(data_files)
+    for name in content + archives:
         step(f"Copying {name}")
         shutil.copyfile(os.path.join(data_files, name), os.path.join(openmw, "data", name))
     count = cook_textures(data_files, args.port, os.path.join(openmw, "cooked", "textures.o3tp"), args.jobs)
